@@ -1,0 +1,2 @@
+ProfileID,ProfileName,Faction,Class,Race,HSNodeID,HasGarrisonHS,HasDalaranHS,HasArgentTabard,EngineeringSkill
+CHAR01,Gakumat,Alliance,Hunter,NightEld,DORN01,TRUE,TRUE,FALSE,FALSE

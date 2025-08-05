@@ -1,0 +1,48 @@
+Prompts,,,,,,,,
+,,,,,,,,
+NodeID,DestinationID,Method,PassiveTime_Secs,ActiveTime_Secs,GoldCost,Requires_Class,Requires_Item,Notes
+GADG01,COT01,Run/Mount,0,120,0,,,Gadgetzan to Caverns of Time
+GADG01,RAT01,Run/Mount,0,240,0,,,Gadgetzan to Ratchet
+DALL01,SWPORTAL01,Static Portal,30,10,0,,,Portal from Legion Dalaran to SW
+COT01,SWPORTAL01,Static Portal,30,10,0,,,Portal from CoT to SW
+COT01,DALN01,Static Portal,30,10,0,,,Portal from CoT to Northrend Dalaran
+COT01,VSHRINE_A,Static Portal,30,10,0,,,Portal from CoT to Pandaria Shrine
+RAT01,BBAY01,Boat,480,15,0,,,Boat from Ratchet to Booty Bay
+BBAY01,SWPORTAL01,Flight Path,600,15,250000,,,Long flight from Booty Bay to SW
+DALN01,SWPORTAL01,Static Portal,30,10,0,,,Portal from Northrend Dalaran to SW
+VSHRINE_A,SWPORTAL01,Static Portal,30,10,0,,,Portal from Pandaria Shrine to SW
+SWPORTAL01,STORMSHIELD01,Static Portal,30,5,0,,,Portal from SW to Stormshield
+STORMSHIELD01,GRIMFP_A01,Flight Path,150,10,120000,,,Alliance flight from Stormshield
+GRIMFP_A01,GRIMRAIL01,Run/Mount,0,40,0,,,Final run to instance entrance
+GADG01,COT01,Run/Mount,0,120,0,,,Gadgetzan to Caverns of Time
+COT01,SWPORTAL01,Static Portal,30,10,0,,,Portal from CoT to Stormwind
+COT01,DALN01,Static Portal,30,10,0,,,Portal from CoT to Northrend Dalaran
+SWPORTAL01,STORMSHIELD01,Static Portal,30,5,0,,,Portal from SW to Stormshield
+STORMSHIELD01,GRIMFP_A01,Flight Path,150,10,120000,,,Alliance flight from Stormshield
+GRIMFP_A01,GRIMRAIL01,Run/Mount,0,40,0,,,Final run to Grimrail Depot
+SWPORTAL01,THORIUM01,Flight Path,300,15,180000,,,Flight from Stormwind to Thorium Point
+THORIUM01,MC01,Run/Mount,0,90,0,,,Run to Molten Core entrance
+DALN01,ICC_FP01,Flight Path,240,10,150000,,,Flight from Dalaran to ICC
+ICC_FP01,ICC01,Run/Mount,0,45,0,,,Short ride to Icecrown Citadel
+SWPORTAL01,STOCKADE01,Run/Mount,0,40,0,,,Run through Stormwind to The Stockade
+SWPORTAL01,HYJAL01,Static Portal,30,10,0,,,Portal from SW to Mount Hyjal
+HYJAL01,FL01,Run/Mount,0,60,0,,,Short ride to Firelands entrance
+SWPORTAL01,WYRMREST01,Static Portal,30,10,0,,,Portal from SW to Wyrmrest Temple
+WYRMREST01,DS01,Run/Mount,0,30,0,,,Short flight to Dragon Soul entrance
+DALN01,ICC_FP01,Flight Path,240,10,150000,,,Flight from Dalaran to ICC
+ICC_FP01,ICC01,Run/Mount,0,45,0,,,Short ride to Icecrown Citadel
+SWPORTAL01,THORIUM01,Flight Path,300,15,180000,,,Flight from Stormwind to Thorium Point
+THORIUM01,MC01,Run/Mount,0,90,0,,,Run to Molten Core entrance
+SWPORTAL01,HYJAL01,Static Portal,30,10,0,,,Portal from SW to Mount Hyjal
+HYJAL01,FL01,Run/Mount,0,60,0,,,Short ride to Firelands entrance
+SWPORTAL01,WYRMREST01,Static Portal,30,10,0,,,Portal from SW to Wyrmrest Temple
+WYRMREST01,DS01,Run/Mount,0,30,0,,,Short flight to Dragon Soul entrance
+SWPORTAL01,STOCKADE01,Run/Mount,0,40,0,,,Run through Stormwind to The Stockade
+OGPORTAL01,RFC01,Run/Mount,0,50,0,,,Run through Orgrimmar
+COT01,OGPORTAL01,Static Portal,30,10,0,,,Portal from CoT to Orgrimmar
+SWPORTAL01,SW01,Run/Mount,0,90,0,,,Run from Portal Room to the city center/flight master
+SW01,SWPORTAL01,Run/Mount,0,90,0,,,Run from the city center/flight master to the Portal Room
+ICC01,ICC_FP01,Run/Mount,0,45,0,,,Run from instance back to the flight path
+ICC_FP01,DALN01,Flight Path,240,10,150000,,,Flight from ICC back to Dalaran
+DALN01,SHATT01,Static Portal,30,10,0,,,Portal from Dalaran (Northrend) to Shattrath
+GRIMFP_A01,GRIMRAIL01,Run/Mount,0,40,0,,,Final run to instance entrance

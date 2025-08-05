@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gadgetzan2Grimrail</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Lora', serif;
+            background-color: #fdf6e3; /* Parchment background */
+        }
+        .font-title {
+            font-family: 'Cinzel', serif;
+        }
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background-color: rgba(253, 246, 227, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        @media (min-width: 1024px) {
+            .map-container {
+                height: calc(100vh - 2rem);
+            }
+        }
+        /* --- Styles for Autocomplete --- */
+        .autocomplete-container {
+            position: relative;
+            width: 100%;
+        }
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid #d1d5db;
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 15rem;
+            overflow-y: auto;
+        }
+        .autocomplete-items div {
+            padding: 0.75rem;
+            cursor: pointer;
+            background-color: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .autocomplete-items div:hover {
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-parchment">
+
+    <header class="top-bar w-full p-4 border-b border-stone-300 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Grimrail</h1>
+            <div class="flex items-center gap-2 flex-grow md:flex-grow-0">
+                <div class="autocomplete-container md:w-48">
+                    <input type="text" id="start-node-input" value="Gadgetzan" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                <div class="autocomplete-container md:w-48">
+                    <input type="text" id="end-node-input" value="Grimrail Depot" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                <button id="find-route-button" class="bg-stone-700 text-white font-bold px-4 py-2 rounded-lg hover:bg-stone-800 transition-colors shadow-lg">Find</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-col lg:flex-row max-w-7xl mx-auto">
+        <div class="w-full lg:w-2/5 p-4 lg:p-6">
+            <div id="results-container" class="space-y-4">
+                <!-- Results will be dynamically inserted here -->
+                <p class="text-center text-stone-500">Enter a start and end location to find routes.</p>
+            </div>
+        </div>
+        <div class="w-full lg:w-3/5 p-2 lg:p-4">
+            <div class="bg-stone-300 rounded-lg w-full map-container sticky top-24">
+                <img src="https://placehold.co/1200x900/4d4d4d/fdf6e3?text=Azeroth+Map" 
+                     alt="Map of Azeroth" 
+                     class="w-full h-full object-cover rounded-lg">
+            </div>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const findButton = document.getElementById('find-route-button');
+        const startInput = document.getElementById('start-node-input');
+        const endInput = document.getElementById('end-node-input');
+        const resultsContainer = document.getElementById('results-container');
+
+        let allLocations = [];
+        let startNodeId = 'GADG01';
+        let endNodeId = 'GRIMRAIL01';
+
+        // --- AUTOCOMPLETE LOGIC ---
+        fetch('/api/locations')
+            .then(response => response.json())
+            .then(data => {
+                allLocations = data;
+            });
+
+        function setupAutocomplete(inputElement) {
+            inputElement.addEventListener("input", function (e) {
+                let val = this.value;
+                closeAllLists();
+                if (!val) { return false; }
+                
+                let suggestions = document.createElement("DIV");
+                suggestions.setAttribute("id", this.id + "autocomplete-list");
+                suggestions.setAttribute("class", "autocomplete-items");
+                this.parentNode.appendChild(suggestions);
+
+                let filtered = allLocations.filter(loc => loc.name.toUpperCase().includes(val.toUpperCase()));
+                
+                filtered.slice(0, 10).forEach(loc => {
+                    let item = document.createElement("DIV");
+                    item.innerHTML = `<strong>${loc.name.substr(0, val.length)}</strong>${loc.name.substr(val.length)}`;
+                    item.innerHTML += `<input type='hidden' value='${loc.name}' data-id='${loc.id}'>`;
+                    
+                    item.addEventListener("click", function (e) {
+                        inputElement.value = this.getElementsByTagName("input")[0].value;
+                        if (inputElement === startInput) {
+                            startNodeId = this.getElementsByTagName("input")[0].getAttribute('data-id');
+                        } else {
+                            endNodeId = this.getElementsByTagName("input")[0].getAttribute('data-id');
+                        }
+                        closeAllLists();
+                    });
+                    suggestions.appendChild(item);
+                });
+            });
+
+            function closeAllLists(elmnt) {
+                var x = document.getElementsByClassName("autocomplete-items");
+                for (var i = 0; i < x.length; i++) {
+                    if (elmnt != x[i] && elmnt != inputElement) {
+                        x[i].parentNode.removeChild(x[i]);
+                    }
+                }
+            }
+            document.addEventListener("click", function (e) {
+                closeAllLists(e.target);
+            });
+        }
+
+        setupAutocomplete(startInput);
+        setupAutocomplete(endInput);
+
+        // --- FIND ROUTE LOGIC ---
+        findButton.addEventListener('click', function () {
+            resultsContainer.innerHTML = `<p class="text-center font-bold">Calculating routes...</p>`;
+
+            fetch(`/api/route?startNode=${startNodeId}&endNode=${endNodeId}`)
+                .then(response => response.json())
+                .then(data => {
+                    resultsContainer.innerHTML = '';
+                    if (data.error) {
+                        resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">${data.error}</p>`;
+                        return;
+                    }
+                    
+                    data.routes.forEach((route, index) => {
+                        const mins = Math.floor(route.totalTime / 60);
+                        const secs = route.totalTime % 60;
+                        const timeString = `${mins}m ${secs}s`;
+
+                        const g = Math.floor(route.totalCost / 10000);
+                        const s = Math.floor((route.totalCost % 10000) / 100);
+                        const costString = `${g > 0 ? g + 'g ' : ''}${s > 0 ? s + 's' : ''}`;
+                        const routeTitle = route.methods.join(' & ');
+                        
+                        // ** NEW LOGIC FOR "VIA" LINE **
+                        // Get all stops except the very first and very last
+                        const intermediateStops = route.path.slice(1, -1);
+                        let viaString = '';
+                        if (intermediateStops.length > 0) {
+                            viaString = `<p class="text-xs text-stone-500 mt-1">via ${intermediateStops.join(', ')}</p>`;
+                        }
+
+
+                        const cardHTML = `
+                            <div class="bg-white/60 border border-stone-300 rounded-lg p-4 transition-all hover:bg-white/90 hover:shadow-lg cursor-pointer">
+                                <div class="flex justify-between items-center">
+                                    <div class="flex-grow">
+                                        <h3 class="font-bold text-base text-stone-800">${routeTitle}</h3>
+                                        ${viaString} 
+                                        <div class="flex items-center gap-3 mt-2">
+                                            <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                            <p class="text-sm text-stone-700 font-bold">${timeString}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right pl-4">
+                                        ${index === 0 ? '<div class="flex justify-end mb-1"><span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full">BEST</span></div>' : ''}
+                                        <p class="font-bold text-lg text-stone-800">${costString || '0s'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        resultsContainer.innerHTML += cardHTML;
+                    });
+
+                    if (data.routes.length === 0) {
+                         resultsContainer.innerHTML = `<p class="text-orange-600 font-bold text-center">No routes found. Try expanding your Routes.csv file!</p>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">An error occurred. Check the server console.</p>`;
+                });
+        });
+    });
+</script>
+</body>
+</html>

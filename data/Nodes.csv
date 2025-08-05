@@ -1,0 +1,37 @@
+NodeID,NodeName,Zone,Faction,NodeType
+SW01,Stormwind City,Elwynn Forest,Alliance,Alliance Capital
+OG01,Orgrimmar,Durotar,Horde,Horde Capital
+IF01,Ironforge,Dun Morogh,Alliance,Alliance Capital
+UC01,Undercity,Tirisfal Glades,Horde,Horde Capital
+SWPORTAL01,Stormwind Portal Room,Elwynn Forest,Alliance,Portal Room
+OGPORTAL01,Orgrimmar Portal Room,Durotar,Horde,Portal Room
+SHATT01,Shattrath City,Terokkar Forest,Neutral,Expansion Hub
+DALN01,Dalaran (Northrend),Crystalsong Forest,Neutral,Expansion Hub
+DALL01,Dalaran (Broken Isles),Broken Isles,Neutral,Expansion Hub
+VSHRINE_A,Shrine of Seven Stars,Vale of Eternal Blossoms,Alliance,Alliance Hub
+VSHRINE_H,Shrine of Two Moons,Vale of Eternal Blossoms,Horde,Horde Hub
+ORIBOS01,Oribos,The Maw,Neutral,Expansion Hub
+VALD01,Valdrakken,Thaldraszus,Neutral,Expansion Hub
+BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Neutral Hub
+GADG01,Gadgetzan,Tanaris,Neutral,Neutral Hub
+DORN01,Dornogal,Isle of Dorn,Neutral,Expansion Hub
+COT01,Caverns of Time,Tanaris,Neutral,Hub
+STORMSHIELD01,Stormshield,Ashran,Alliance,Expansion Hub
+GRIMFP_A01,Grimrail Deopt Flight Path (Alliance),Gorgrond,Alliance,Flight Master
+RAT01,Ratchet,The Barrens,Neutral,Hub
+BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Hub
+ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master
+THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub
+HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub
+WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub
+ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master
+THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub
+HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub
+WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub
+MC01,Molten Core,Searing Gorge,Neutral,Instance Entrance
+FL01,Firelands,Mount Hyjal,Neutral,Instance Entrance
+DS01,Dragon Soul,Dragonblight,Neutral,Instance Entrance
+STOCKADE01,The Stockade,Elwynn Forest,Alliance,Instance Entrance
+RFC01,Ragefire Chasm,Durotar,Horde,Instance Entrance
+GRIMRAIL01,Grimrail Depot,Gorgrond,Neutral,Instance Entrance
+ICC01,Icecrown Citadel,Icecrown,Neutral,Instance Entrance
