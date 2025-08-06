@@ -46,3 +46,16 @@ ICC01,ICC_FP01,Run/Mount,0,45,0,,,Run from instance back to the flight path
 ICC_FP01,DALN01,Flight Path,240,10,150000,,,Flight from ICC back to Dalaran
 DALN01,SHATT01,Static Portal,30,10,0,,,Portal from Dalaran (Northrend) to Shattrath
 GRIMFP_A01,GRIMRAIL01,Run/Mount,0,40,0,,,Final run to instance entrance
+DORN01,SWPORTAL01,Static Portal,30,10,0,,,Portal from Dornogal to Stormwind
+GADG01,MAGE_IF01,Mage Teleport,10,0,0,Mage,,Direct teleport to Ironforge
+GADG01,MAGE_DA01,Mage Teleport,10,0,0,Mage,,Direct teleport to Darnassus
+MAGE_IF01,IF01,Run/Mount,0,30,0,Mage,,Arrive in Ironforge
+MAGE_DA01,RUTHERAN01,Run/Mount,0,60,0,Mage,,Arrive in Darnassus run to port
+IF01,MENETHIL01,Flight Path,180,15,80000,,,Flight from Ironforge to Menethil Harbor
+MENETHIL01,RUTHERAN01,Boat,420,15,0,,,Boat from Menethil to Rut'theran
+RUTHERAN01,LORDANEL01,Flight Path,120,10,50000,,,Flight from Rut'theran to Lor'danel
+LORDANEL01,GILNEAS01,Flight Path,300,15,150000,,,Flight up the coast to Gilneas
+SWPORTAL01,BORALUS01,Static Portal,30,10,0,,,Portal from Stormwind to Boralus
+BORALUS01,IF01,Static Portal,30,10,0,,,Portal from Boralus to Ironforge
+SWPORTAL01,ULDUMPORTAL_A,Static Portal,30,10,0,,,Portal from Stormwind to Uldum
+ULDUMPORTAL_A,GADG01,Flight Path,240,15,120000,,,Flight from Uldum to Gadgetzan

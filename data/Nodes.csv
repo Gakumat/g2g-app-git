@@ -35,3 +35,11 @@ STOCKADE01,The Stockade,Elwynn Forest,Alliance,Instance Entrance
 RFC01,Ragefire Chasm,Durotar,Horde,Instance Entrance
 GRIMRAIL01,Grimrail Depot,Gorgrond,Neutral,Instance Entrance
 ICC01,Icecrown Citadel,Icecrown,Neutral,Instance Entrance
+GILNEAS01,Gilneas City,Gilneas,Alliance,Alliance Capital
+MENETHIL01,Menethil Harbor,Wetlands,Alliance,Boat
+RUTHERAN01,Rut'theran Village,Teldrassil,Alliance,Boat
+LORDANEL01,Lor'danel,Darkshore,Alliance,Alliance Hub
+BORALUS01,Boralus,Tiragarde Sound,Alliance,Expansion Hub
+ULDUMPORTAL_A,"Ramkahen, Uldum (Portal)",Uldum,Alliance,Static Portal
+MAGE_IF01,"Ironforge (Mage Teleport)",Dun Morogh,Alliance,Mage Teleport
+MAGE_DA01,"Darnassus (Mage Teleport)",Teldrassil,Alliance,Mage Teleport
