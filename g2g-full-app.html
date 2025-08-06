@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gadgetzan2Gilneas</title>
+    <title>Gadgetzan2Grimrail</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,13 +124,30 @@
             background-color: rgba(255, 255, 255, 1);
             box-shadow: 0 4px 8px rgba(0,0,0,0.3);
         }
+        /* Copy confirmation message */
+        .copy-confirm {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .copy-confirm.show {
+            opacity: 1;
+        }
     </style>
 </head>
 <body class="bg-parchment">
 
     <header class="top-bar w-full p-4 border-b border-stone-300 shadow-md">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Gilneas</h1>
+            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Grimrail</h1>
             <div class="flex items-center gap-2 flex-grow md:flex-grow-0">
                 <div class="autocomplete-container md:w-48">
                     <input type="text" id="start-node-input" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
@@ -171,6 +188,20 @@
                 <div id="detail-route-steps" class="space-y-4">
                     <!-- Route steps will be dynamically inserted here -->
                 </div>
+
+                <div class="mt-6 pt-4 border-t border-stone-300">
+                    <h3 class="font-bold text-stone-700 mb-3">In-Game Commands:</h3>
+                    <div class="flex flex-col gap-2">
+                        <button id="copy-tomtom-button" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shadow-md flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m-4 3H9m1.5-6.5L12 10l-1.5 1.5"/></svg>
+                            Copy TomTom Commands
+                        </button>
+                        <button id="copy-summary-button" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors shadow-md flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m-4 3H9m1.5-6.5L12 10l-1.5 1.5"/></svg>
+                            Copy In-Game Summary
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="w-full lg:w-3/5 p-2 lg:p-4 relative">
@@ -186,6 +217,11 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <!-- Copy Confirmation Message -->
+    <div id="copy-confirm-message" class="copy-confirm">
+        Copied to clipboard!
     </div>
 
 <script>
@@ -397,6 +433,32 @@
 
     document.getElementById('reset-view-button').addEventListener('click', resetView);
 
+    // --- Copy to Clipboard Function ---
+    function copyToClipboard(text, messageElementId = 'copy-confirm-message') {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed'; // Avoid scrolling to bottom
+        textArea.style.left = '-9999px'; // Hide element
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            const messageElement = document.getElementById(messageElementId);
+            if (messageElement) {
+                messageElement.classList.add('show');
+                setTimeout(() => {
+                    messageElement.classList.remove('show');
+                }, 2000); // Hide after 2 seconds
+            }
+        } catch (err) {
+            console.error('Unable to copy to clipboard', err);
+            // Fallback for older browsers or if execCommand fails
+            alert('Copy failed. Please copy manually: \n' + text);
+        }
+        document.body.removeChild(textArea);
+    }
+
 
     document.addEventListener('DOMContentLoaded', function () {
         const findButton = document.getElementById('find-route-button');
@@ -406,6 +468,9 @@
         const routeDetailView = document.getElementById('route-detail-view');
         const backToListButton = document.getElementById('back-to-list-button');
         const characterSelect = document.getElementById('character-select');
+        const copyTomTomButton = document.getElementById('copy-tomtom-button');
+        const copySummaryButton = document.getElementById('copy-summary-button');
+
 
         let allLocations = [];
         let allCharacters = [];
@@ -539,8 +604,8 @@
             stepsContainer.innerHTML += currentStepHtml;
 
             for (let i = 0; i < route.path.length - 1; i++) {
-                const u = route.pathNames[i]; // Use pathNames for display
-                const v = route.pathNames[i+1]; // Use pathNames for display
+                const u = route.pathNames[i];
+                const v = route.pathNames[i+1];
                 const method = route.methods.join(' / ');
                 const segmentTime = route.totalTime / (route.path.length - 1);
 
@@ -559,6 +624,10 @@
 
             currentDisplayedRoute = route;
             drawMapAndRoute(currentDisplayedRoute);
+
+            // Set up copy buttons for the current route
+            copyTomTomButton.onclick = () => copyToClipboard(route.tomTomCommands);
+            copySummaryButton.onclick = () => copyToClipboard(route.inGameSummary);
         }
 
         function formatTime(totalSeconds) {
@@ -601,7 +670,6 @@
                         const costString = formatCost(route.totalCost);
                         const routeTitle = route.methods.length > 0 ? route.methods.join(' & ') : 'Mixed Travel';
                         
-                        // Use route.pathNames for display
                         const intermediateStops = route.pathNames.slice(1, -1);
                         let viaString = '';
                         if (intermediateStops.length > 0) {

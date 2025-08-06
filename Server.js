@@ -1,4 +1,4 @@
-// server.js - Final Version (Fixed Path IDs for Plotting)
+// server.js - Generating TomTom Data
 
 // 1. Import all our tools
 const express = require('express');
@@ -11,14 +11,15 @@ const app = express();
 const port = 3000;
 
 // --- Enable CORS for all origins ---
-// This should generally be at the top, allowing all subsequent routes to benefit
 app.use(cors());
 
 // --- DATA LOADING & GRAPH BUILDING ---
 console.log("--- Starting Server ---");
 
 let allLocations = [];
-let nodeNameMap = {};
+let nodeNameMap = {}; // Maps NodeID to NodeName
+let nodeZoneMap = {}; // Maps NodeID to Zone
+let nodeInGameCoordsMap = {}; // Maps NodeID to [InGameCoordX, InGameCoordY]
 let routeInfoMap = {};
 let baseTravelGraph = {}; // This will be the immutable base graph
 let characterProfiles = []; // To store character data
@@ -35,33 +36,49 @@ try {
     const destinations = Papa.parse(destinationsCSV, { header: true, skipEmptyLines: true }).data;
     characterProfiles = Papa.parse(characterProfileCSV, { header: true, skipEmptyLines: true }).data;
     
-    // ** AUTOCOMPLETE LOGIC **
+    // ** AUTOCOMPLETE & NODE DATA LOGIC **
     const locationMap = new Map();
     nodes.forEach(node => {
         if (node.NodeID && node.NodeName) {
             const id = node.NodeID.trim();
             const name = node.NodeName.trim();
+            const zone = node.Zone.trim(); // Get Zone
             const coordX = parseInt(node.CoordX);
             const coordY = parseInt(node.CoordY);
+            // New: In-game coordinates
+            const inGameCoordX = parseInt(node.InGameCoordX);
+            const inGameCoordY = parseInt(node.InGameCoordY);
 
             if (!locationMap.has(id)) {
-                locationMap.set(id, { id, name, coordX, coordY });
+                locationMap.set(id, { id, name, coordX, coordY, zone, inGameCoordX, inGameCoordY });
             }
-            nodeNameMap[id] = name; // Populate nodeNameMap for reverse lookup
+            nodeNameMap[id] = name;
+            nodeZoneMap[id] = zone; // Populate nodeZoneMap
+            nodeInGameCoordsMap[id] = [inGameCoordX, inGameCoordY]; // Populate in-game coords map
         }
     });
     destinations.forEach(dest => {
         if (dest.DestinationID && (dest.DesitnationName || dest.DestinationName)) {
             const id = dest.DestinationID.trim();
             const name = (dest.DesitnationName || dest.DestinationName).trim();
-            const coordX = parseInt(dest.CoordX); // Assuming destinations might also have coords
+            const zone = (dest.Zone || '').trim(); // Get Zone for destinations too
+            const coordX = parseInt(dest.CoordX);
             const coordY = parseInt(dest.CoordY);
+            // New: In-game coordinates for destinations
+            const inGameCoordX = parseInt(dest.InGameCoordX);
+            const inGameCoordY = parseInt(dest.InGameCoordY);
 
             if (!locationMap.has(id)) {
-                locationMap.set(id, { id, name, coordX, coordY });
+                locationMap.set(id, { id, name, coordX, coordY, zone, inGameCoordX, inGameCoordY });
             }
-            if (!nodeNameMap[id]) { // Ensure nodeNameMap also has destination names
+            if (!nodeNameMap[id]) {
                 nodeNameMap[id] = name;
+            }
+            if (!nodeZoneMap[id]) {
+                nodeZoneMap[id] = zone;
+            }
+            if (!nodeInGameCoordsMap[id]) {
+                nodeInGameCoordsMap[id] = [inGameCoordX, inGameCoordY];
             }
         }
     });
@@ -233,6 +250,15 @@ try {
             let totalTime = 0, totalCost = 0, totalActiveTime = 0, loadingScreens = 0;
             const methods = new Set();
             let isValidPath = true;
+            let tomTomCommands = []; // Array to store TomTom commands for this path
+            let inGameSummary = ""; // String for in-game summary
+
+            // Add start node TomTom command
+            const startNodeInfo = allLocations.find(loc => loc.id === pathIds[0]);
+            if (startNodeInfo && startNodeInfo.zone && !isNaN(startNodeInfo.inGameCoordX) && !isNaN(startNodeInfo.inGameCoordY)) {
+                tomTomCommands.push(`/way ${startNodeInfo.zone} ${startNodeInfo.inGameCoordX} ${startNodeInfo.inGameCoordY} ${startNodeInfo.name}`);
+            }
+
 
             for (let j = 0; j < pathIds.length - 1; j++) {
                 const u = pathIds[j];
@@ -265,21 +291,43 @@ try {
                         break;
                     }
                 }
+
+                // Add TomTom command for the destination of each segment
+                const nextNodeInfo = allLocations.find(loc => loc.id === v);
+                if (nextNodeInfo && nextNodeInfo.zone && !isNaN(nextNodeInfo.inGameCoordX) && !isNaN(nextNodeInfo.inGameCoordY)) {
+                    tomTomCommands.push(`/way ${nextNodeInfo.zone} ${nextNodeInfo.inGameCoordX} ${nextNodeInfo.inGameCoordY} ${nextNodeInfo.name}`);
+                }
             }
 
             if (isValidPath) {
                 const bestScore = totalTime + (loadingScreens * 30);
-                // Send both NodeIDs (for plotting) and NodeNames (for display)
                 const pathNames = pathIds.map(id => nodeNameMap[id] || id);
-                const pathString = JSON.stringify(pathIds); // Use NodeIDs for uniqueness check
+                const pathString = JSON.stringify(pathIds);
+
+                // Generate in-game summary string
+                const totalMins = Math.floor(totalTime / 60);
+                const totalSecs = totalTime % 60;
+                const totalGold = Math.floor(totalCost / 10000);
+                const totalSilver = Math.floor((totalCost % 10000) / 100);
+                const totalCopper = totalCost % 100;
+                let costSummary = '';
+                if (totalGold > 0) costSummary += `${totalGold}g `;
+                if (totalSilver > 0) costSummary += `${totalSilver}s `;
+                if (totalCopper > 0 || (totalGold === 0 && totalSilver === 0)) costSummary += `${totalCopper}c`;
+                if (costSummary === '') costSummary = '0c';
+
+                inGameSummary = `/run print("Route: ${pathNames[0]} to ${pathNames[pathNames.length - 1]} | Time: ${totalMins}m ${totalSecs}s | Cost: ${costSummary} | Loads: ${loadingScreens}")`;
+
 
                 if (!uniquePathStrings.has(pathString)) {
                     uniquePathStrings.add(pathString);
                     processedPaths.push({
-                        path: pathIds, // This now contains NodeIDs
-                        pathNames: pathNames, // This contains NodeNames for display
+                        path: pathIds,
+                        pathNames: pathNames,
                         totalTime, totalCost, totalActiveTime, loadingScreens, bestScore,
-                        methods: Array.from(methods)
+                        methods: Array.from(methods),
+                        tomTomCommands: tomTomCommands.join('\n'), // Join commands with newline
+                        inGameSummary: inGameSummary // Add in-game summary
                     });
                 }
             }
