@@ -1,2 +1,3 @@
 ProfileID,ProfileName,Faction,Class,Race,HSNodeID,HasGarrisonHS,HasDalaranHS,HasArgentTabard,EngineeringSkill
-CHAR01,Gakumat,Alliance,Hunter,NightEld,DORN01,TRUE,TRUE,FALSE,FALSE
+CHAR01,Gakumat,Alliance,Hunter,NightElf,DORN01,TRUE,TRUE,FALSE,FALSE
+CHAR02,Mage,Alliance,Mage,NightElf,SW01,TRUE,TRUE,FALSE,FALSE

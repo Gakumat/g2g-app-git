@@ -62,12 +62,15 @@
             <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Grimrail</h1>
             <div class="flex items-center gap-2 flex-grow md:flex-grow-0">
                 <div class="autocomplete-container md:w-48">
-                    <input type="text" id="start-node-input" value="Gadgetzan" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                    <input type="text" id="start-node-input" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
                 </div>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
                 <div class="autocomplete-container md:w-48">
-                    <input type="text" id="end-node-input" value="Gilneas City" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                    <input type="text" id="end-node-input" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
                 </div>
+                <select id="character-select" class="p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                    <option value="">Select Character</option>
+                </select>
                 <button id="find-route-button" class="bg-stone-700 text-white font-bold px-4 py-2 rounded-lg hover:bg-stone-800 transition-colors shadow-lg">Find</button>
             </div>
         </div>
@@ -76,7 +79,6 @@
     <div class="flex flex-col lg:flex-row max-w-7xl mx-auto">
         <div class="w-full lg:w-2/5 p-4 lg:p-6">
             <div id="results-container" class="space-y-4">
-                <!-- Results will be dynamically inserted here -->
                 <p class="text-center text-stone-500">Enter a start and end location to find routes.</p>
             </div>
         </div>
@@ -90,33 +92,60 @@
     </div>
 
 <script>
+    // Define the base URL for your API. This should match where your Node.js server is listening.
+    const API_BASE_URL = 'http://localhost:3000';
+
     document.addEventListener('DOMContentLoaded', function () {
         const findButton = document.getElementById('find-route-button');
         const startInput = document.getElementById('start-node-input');
         const endInput = document.getElementById('end-node-input');
         const resultsContainer = document.getElementById('results-container');
+        const characterSelect = document.getElementById('character-select');
 
         let allLocations = [];
-        // Set initial values to the specific problematic route for easier testing
+        let allCharacters = [];
         let startNodeId = 'GADG01'; 
-        let endNodeId = 'GILNEAS01'; // Changed from Grimrail Depot to Gilneas City
+        let endNodeId = 'GILNEAS01'; 
+        let selectedCharacterId = ''; 
 
-        // --- AUTOCOMPLETE LOGIC ---
-        fetch('/api/locations')
+        // --- AUTOCOMPLETE & LOCATION LOADING LOGIC ---
+        fetch(`${API_BASE_URL}/api/locations`) // Use API_BASE_URL
             .then(response => response.json())
             .then(data => {
                 allLocations = data;
-                // Pre-fill input fields with full names if IDs are set
-                const initialStartLoc = allLocations.find(loc => loc.id === startNodeId);
-                if (initialStartLoc) startInput.value = initialStartLoc.name;
-                const initialEndLoc = allLocations.find(loc => loc.id === endNodeId);
-                if (initialEndLoc) endInput.value = initialEndLoc.name;
             })
             .catch(error => {
                 console.error('Error fetching locations:', error);
-                resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">Failed to load locations for autocomplete. Server might be down.</p>`;
+                resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">Failed to load locations for autocomplete. Server might be down or not accessible at ${API_BASE_URL}.</p>`;
             });
 
+        // --- CHARACTER SELECT LOGIC ---
+        fetch(`${API_BASE_URL}/api/characters`) // Use API_BASE_URL
+            .then(response => response.json())
+            .then(data => {
+                allCharacters = data;
+                allCharacters.forEach(char => {
+                    const option = document.createElement('option');
+                    option.value = char.id;
+                    option.textContent = char.name;
+                    characterSelect.appendChild(option);
+                });
+                if (allCharacters.length > 0) {
+                    selectedCharacterId = allCharacters[0].id;
+                    characterSelect.value = selectedCharacterId;
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching characters:', error);
+                // Display a message if characters can't be loaded
+            });
+
+        characterSelect.addEventListener('change', function() {
+            selectedCharacterId = this.value;
+            console.log('Selected Character ID:', selectedCharacterId);
+        });
+
+        // --- AUTOCOMPLETE SETUP FUNCTION ---
         function setupAutocomplete(inputElement) {
             inputElement.addEventListener("input", function (e) {
                 let val = this.value;
@@ -132,7 +161,6 @@
                 
                 filtered.slice(0, 10).forEach(loc => {
                     let item = document.createElement("DIV");
-                    // Highlight matching part
                     const matchIndex = loc.name.toUpperCase().indexOf(val.toUpperCase());
                     const beforeMatch = loc.name.substring(0, matchIndex);
                     const matchText = loc.name.substring(matchIndex, matchIndex + val.length);
@@ -174,7 +202,7 @@
         findButton.addEventListener('click', function () {
             resultsContainer.innerHTML = `<p class="text-center font-bold text-stone-700">Calculating routes...</p>`;
 
-            fetch(`/api/route?startNode=${startNodeId}&endNode=${endNodeId}`)
+            fetch(`${API_BASE_URL}/api/route?startNode=${startNodeId}&endNode=${endNodeId}&characterProfileId=${selectedCharacterId}`) // Use API_BASE_URL
                 .then(response => response.json())
                 .then(data => {
                     resultsContainer.innerHTML = '';
@@ -183,9 +211,6 @@
                         return;
                     }
 
-                    // --- RANKING LOGIC ---
-                    // Find the best values before we start building the cards
-                    // Ensure there are routes before trying to find min/max
                     const fastestTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalTime)) : 0;
                     const mostConvenientTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalActiveTime)) : 0;
                     
@@ -194,13 +219,13 @@
                         const secs = route.totalTime % 60;
                         const timeString = `${mins}m ${secs}s`;
 
-                        const g = Math.floor(route.totalCost / 10000); // 1g = 100s = 10000c
+                        const g = Math.floor(route.totalCost / 10000); 
                         const s = Math.floor((route.totalCost % 10000) / 100);
                         const c = route.totalCost % 100;
                         let costString = '';
                         if (g > 0) costString += `${g}g `;
                         if (s > 0) costString += `${s}s `;
-                        if (c > 0 || (g === 0 && s === 0)) costString += `${c}c`; // Show copper if no gold/silver, or if cost is 0
+                        if (c > 0 || (g === 0 && s === 0)) costString += `${c}c`; 
 
                         const routeTitle = route.methods.length > 0 ? route.methods.join(' & ') : 'Mixed Travel';
                         
@@ -210,9 +235,8 @@
                             viaString = `<p class="text-xs text-stone-500 mt-1">via ${intermediateStops.join(', ')}</p>`;
                         }
 
-                        // --- TAG GENERATION ---
                         let tagsHTML = '';
-                        if (index === 0) { // The first result is always the BEST (due to sorting by bestScore)
+                        if (index === 0) { 
                             tagsHTML += '<span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full mr-1">BEST</span>';
                         }
                         if (route.totalTime === fastestTime) {
