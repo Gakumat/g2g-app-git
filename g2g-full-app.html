@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gadgetzan2Grimrail</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:wght@400;700&display=swap" rel="stylesheet">
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+    <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+    <link href="[https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:wght@400;700&display=swap](https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:wght@400;700&display=swap)" rel="stylesheet">
     <style>
         body {
             font-family: 'Lora', serif;
@@ -64,9 +64,9 @@
                 <div class="autocomplete-container md:w-48">
                     <input type="text" id="start-node-input" value="Gadgetzan" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
                 </div>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" class="h-5 w-5 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
                 <div class="autocomplete-container md:w-48">
-                    <input type="text" id="end-node-input" value="Grimrail Depot" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
+                    <input type="text" id="end-node-input" value="Gilneas City" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
                 </div>
                 <button id="find-route-button" class="bg-stone-700 text-white font-bold px-4 py-2 rounded-lg hover:bg-stone-800 transition-colors shadow-lg">Find</button>
             </div>
@@ -82,7 +82,7 @@
         </div>
         <div class="w-full lg:w-3/5 p-2 lg:p-4">
             <div class="bg-stone-300 rounded-lg w-full map-container sticky top-24">
-                <img src="https://placehold.co/1200x900/4d4d4d/fdf6e3?text=Azeroth+Map" 
+                <img src="[https://placehold.co/1200x900/4d4d4d/fdf6e3?text=Azeroth+Map](https://placehold.co/1200x900/4d4d4d/fdf6e3?text=Azeroth+Map)" 
                      alt="Map of Azeroth" 
                      class="w-full h-full object-cover rounded-lg">
             </div>
@@ -97,14 +97,24 @@
         const resultsContainer = document.getElementById('results-container');
 
         let allLocations = [];
-        let startNodeId = 'GADG01';
-        let endNodeId = 'GRIMRAIL01';
+        // Set initial values to the specific problematic route for easier testing
+        let startNodeId = 'GADG01'; 
+        let endNodeId = 'GILNEAS01'; // Changed from Grimrail Depot to Gilneas City
 
         // --- AUTOCOMPLETE LOGIC ---
         fetch('/api/locations')
             .then(response => response.json())
             .then(data => {
                 allLocations = data;
+                // Pre-fill input fields with full names if IDs are set
+                const initialStartLoc = allLocations.find(loc => loc.id === startNodeId);
+                if (initialStartLoc) startInput.value = initialStartLoc.name;
+                const initialEndLoc = allLocations.find(loc => loc.id === endNodeId);
+                if (initialEndLoc) endInput.value = initialEndLoc.name;
+            })
+            .catch(error => {
+                console.error('Error fetching locations:', error);
+                resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">Failed to load locations for autocomplete. Server might be down.</p>`;
             });
 
         function setupAutocomplete(inputElement) {
@@ -122,7 +132,13 @@
                 
                 filtered.slice(0, 10).forEach(loc => {
                     let item = document.createElement("DIV");
-                    item.innerHTML = `<strong>${loc.name.substr(0, val.length)}</strong>${loc.name.substr(val.length)}`;
+                    // Highlight matching part
+                    const matchIndex = loc.name.toUpperCase().indexOf(val.toUpperCase());
+                    const beforeMatch = loc.name.substring(0, matchIndex);
+                    const matchText = loc.name.substring(matchIndex, matchIndex + val.length);
+                    const afterMatch = loc.name.substring(matchIndex + val.length);
+
+                    item.innerHTML = `${beforeMatch}<strong>${matchText}</strong>${afterMatch}`;
                     item.innerHTML += `<input type='hidden' value='${loc.name}' data-id='${loc.id}'>`;
                     
                     item.addEventListener("click", function (e) {
@@ -156,7 +172,7 @@
 
         // --- FIND ROUTE LOGIC ---
         findButton.addEventListener('click', function () {
-            resultsContainer.innerHTML = `<p class="text-center font-bold">Calculating routes...</p>`;
+            resultsContainer.innerHTML = `<p class="text-center font-bold text-stone-700">Calculating routes...</p>`;
 
             fetch(`/api/route?startNode=${startNodeId}&endNode=${endNodeId}`)
                 .then(response => response.json())
@@ -169,18 +185,24 @@
 
                     // --- RANKING LOGIC ---
                     // Find the best values before we start building the cards
-                    const fastestTime = Math.min(...data.routes.map(r => r.totalTime));
-                    const mostConvenientTime = Math.min(...data.routes.map(r => r.totalActiveTime));
+                    // Ensure there are routes before trying to find min/max
+                    const fastestTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalTime)) : 0;
+                    const mostConvenientTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalActiveTime)) : 0;
                     
                     data.routes.forEach((route, index) => {
                         const mins = Math.floor(route.totalTime / 60);
                         const secs = route.totalTime % 60;
                         const timeString = `${mins}m ${secs}s`;
 
-                        const g = Math.floor(route.totalCost / 10000);
+                        const g = Math.floor(route.totalCost / 10000); // 1g = 100s = 10000c
                         const s = Math.floor((route.totalCost % 10000) / 100);
-                        const costString = `${g > 0 ? g + 'g ' : ''}${s > 0 ? s + 's' : ''}`;
-                        const routeTitle = route.methods.join(' & ');
+                        const c = route.totalCost % 100;
+                        let costString = '';
+                        if (g > 0) costString += `${g}g `;
+                        if (s > 0) costString += `${s}s `;
+                        if (c > 0 || (g === 0 && s === 0)) costString += `${c}c`; // Show copper if no gold/silver, or if cost is 0
+
+                        const routeTitle = route.methods.length > 0 ? route.methods.join(' & ') : 'Mixed Travel';
                         
                         const intermediateStops = route.path.slice(1, -1);
                         let viaString = '';
@@ -190,14 +212,14 @@
 
                         // --- TAG GENERATION ---
                         let tagsHTML = '';
-                        if (index === 0) { // The first result is always the BEST
-                            tagsHTML += '<span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full">BEST</span>';
+                        if (index === 0) { // The first result is always the BEST (due to sorting by bestScore)
+                            tagsHTML += '<span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full mr-1">BEST</span>';
                         }
                         if (route.totalTime === fastestTime) {
-                             tagsHTML += '<span class="text-xs font-bold text-white bg-blue-600 px-2 py-1 rounded-full">FASTEST</span>';
+                             tagsHTML += '<span class="text-xs font-bold text-white bg-blue-600 px-2 py-1 rounded-full mr-1">FASTEST</span>';
                         }
                         if (route.totalActiveTime === mostConvenientTime) {
-                             tagsHTML += '<span class="text-xs font-bold text-white bg-orange-500 px-2 py-1 rounded-full">CONVENIENT</span>';
+                             tagsHTML += '<span class="text-xs font-bold text-white bg-orange-500 px-2 py-1 rounded-full mr-1">CONVENIENT</span>';
                         }
 
 
@@ -214,7 +236,7 @@
                                     </div>
                                     <div class="text-right pl-4 flex-shrink-0">
                                         <div class="flex justify-end gap-1 mb-1">${tagsHTML}</div>
-                                        <p class="font-bold text-lg text-stone-800">${costString || '0s'}</p>
+                                        <p class="font-bold text-lg text-stone-800">${costString || '0c'}</p>
                                     </div>
                                 </div>
                             </div>
@@ -227,11 +249,12 @@
                     }
                 })
                 .catch(error => {
-                    console.error('Error:', error);
-                    resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">An error occurred. Check the server console.</p>`;
+                    console.error('Error fetching route:', error);
+                    resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">An unexpected error occurred. Check the server console.</p>`;
                 });
         });
     });
 </script>
 </body>
 </html>
+```

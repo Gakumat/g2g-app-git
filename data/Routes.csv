@@ -1,5 +1,3 @@
-Prompts,,,,,,,,
-,,,,,,,,
 NodeID,DestinationID,Method,PassiveTime_Secs,ActiveTime_Secs,GoldCost,Requires_Class,Requires_Item,Notes
 GADG01,COT01,Run/Mount,0,120,0,,,Gadgetzan to Caverns of Time
 GADG01,RAT01,Run/Mount,0,240,0,,,Gadgetzan to Ratchet
@@ -59,3 +57,6 @@ SWPORTAL01,BORALUS01,Static Portal,30,10,0,,,Portal from Stormwind to Boralus
 BORALUS01,IF01,Static Portal,30,10,0,,,Portal from Boralus to Ironforge
 SWPORTAL01,ULDUMPORTAL_A,Static Portal,30,10,0,,,Portal from Stormwind to Uldum
 ULDUMPORTAL_A,GADG01,Flight Path,240,15,120000,,,Flight from Uldum to Gadgetzan
+MENETHIL01,RUTHERAN01,Boat,420,15,0,,,Boat from Menethil to Rut'theran
+SW01,IF01,Flight Path,120,15,40000,,,Flight from Stormwind to Ironforge
+SWPORTAL01,SW01,Run/Mount,0,90,0,,,Run from Portal Room to the city center/flight master
