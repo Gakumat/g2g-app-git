@@ -1,4 +1,4 @@
-// server.js - Corrected Route Order
+// server.js - Final Version (Fixed Path IDs for Plotting)
 
 // 1. Import all our tools
 const express = require('express');
@@ -41,20 +41,26 @@ try {
         if (node.NodeID && node.NodeName) {
             const id = node.NodeID.trim();
             const name = node.NodeName.trim();
+            const coordX = parseInt(node.CoordX);
+            const coordY = parseInt(node.CoordY);
+
             if (!locationMap.has(id)) {
-                locationMap.set(id, { id, name });
+                locationMap.set(id, { id, name, coordX, coordY });
             }
-            nodeNameMap[id] = name;
+            nodeNameMap[id] = name; // Populate nodeNameMap for reverse lookup
         }
     });
     destinations.forEach(dest => {
         if (dest.DestinationID && (dest.DesitnationName || dest.DestinationName)) {
             const id = dest.DestinationID.trim();
             const name = (dest.DesitnationName || dest.DestinationName).trim();
+            const coordX = parseInt(dest.CoordX); // Assuming destinations might also have coords
+            const coordY = parseInt(dest.CoordY);
+
             if (!locationMap.has(id)) {
-                locationMap.set(id, { id, name });
+                locationMap.set(id, { id, name, coordX, coordY });
             }
-            if (!nodeNameMap[id]) {
+            if (!nodeNameMap[id]) { // Ensure nodeNameMap also has destination names
                 nodeNameMap[id] = name;
             }
         }
@@ -90,22 +96,22 @@ try {
     });
     console.log("Base travel graph built successfully.");
 
-    // --- NEW: Function to find all simple paths using DFS ---
+    // --- Function to find all simple paths using DFS ---
     function findAllPathsDFS(graph, start, end, path = [], allPaths = []) {
-        path = path.concat([start]); // Add current node to path
+        path = path.concat([start]);
 
         if (start === end) {
-            allPaths.push(path); // Found a path
+            allPaths.push(path);
             return allPaths;
         }
 
         if (!graph[start]) {
-            return allPaths; // Node not in graph
+            return allPaths;
         }
 
         for (const neighborId in graph[start]) {
-            if (graph[start].hasOwnProperty(neighborId)) { // Ensure it's not a prototype property
-                if (!path.includes(neighborId)) { // Avoid cycles for simple paths
+            if (graph[start].hasOwnProperty(neighborId)) {
+                if (!path.includes(neighborId)) {
                     findAllPathsDFS(graph, neighborId, end, path, allPaths);
                 }
             }
@@ -125,7 +131,6 @@ try {
     app.get('/api/route', (req, res) => {
         const { startNode, endNode, characterProfileId } = req.query;
         
-        // Validate inputs
         if (!nodeNameMap[startNode]) {
             return res.status(400).json({ error: `Start location '${startNode}' not recognized. Please select from the autocomplete suggestions.` });
         }
@@ -138,99 +143,78 @@ try {
             console.warn(`Character profile '${characterProfileId}' not found. Proceeding without character-specific filters/teleports.`);
         }
 
-        // --- Build a character-specific graph for this request ---
         let currentTravelGraph = {};
-        // Initialize nodes in the currentTravelGraph
         Object.keys(baseTravelGraph).forEach(node => {
             currentTravelGraph[node] = {};
         });
 
-        // Add base routes, applying character filters
         routes.forEach(route => {
             const start = (route.NodeID || route.StartNodeID)?.trim();
             const end = (route.DestinationID || route.EndNodeID)?.trim();
             const weight = parseInt(route.PassiveTime_Secs || 0) + parseInt(route.ActiveTime_Secs || 0);
 
             if (start && end && typeof currentTravelGraph[start] !== 'undefined' && typeof currentTravelGraph[end] !== 'undefined' && !isNaN(weight)) {
-                // Check class requirement
                 const requiredClass = route.Requires_Class?.trim();
                 if (selectedCharacter && requiredClass && requiredClass !== '' && selectedCharacter.Class !== requiredClass) {
-                    return; // Skip this route if character doesn't meet class requirement
+                    return;
                 }
-                // TODO: Add Requires_Item check if CharacterProfile.csv gets item data
-                
-                currentTravelGraph[start][end] = weight; // Add edge to character-specific graph
+                currentTravelGraph[start][end] = weight;
             }
         });
 
-        // Add character-specific teleports (always available if character has them)
         if (selectedCharacter) {
-            // Hearthstone
             if (selectedCharacter.HearthstoneNodeID && nodeNameMap[selectedCharacter.HearthstoneNodeID]) {
                 const hsNode = selectedCharacter.HearthstoneNodeID;
                 allLocations.forEach(loc => {
-                    if (loc.id !== hsNode && currentTravelGraph[loc.id] && currentTravelGraph[hsNode]) { // Ensure both nodes exist in the graph
-                        currentTravelGraph[loc.id][hsNode] = 1; // Very low time cost for teleport
-                        routeInfoMap[`${loc.id}-${hsNode}`] = { // Store dynamic route info
-                            Method: 'Hearthstone',
-                            PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
-                            Requires_Class: '', Requires_Item: '',
-                            Notes: `Hearthstone to ${nodeNameMap[hsNode]}`
+                    if (loc.id !== hsNode && currentTravelGraph[loc.id] && currentTravelGraph[hsNode]) {
+                        currentTravelGraph[loc.id][hsNode] = 1;
+                        routeInfoMap[`${loc.id}-${hsNode}`] = {
+                            Method: 'Hearthstone', PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
+                            Requires_Class: '', Requires_Item: '', Notes: `Hearthstone to ${nodeNameMap[hsNode]}`
                         };
                     }
                 });
             }
-            // Garrison Hearthstone
             if (selectedCharacter.HasGarrisonHS === 'TRUE' && nodeNameMap['GARRISON01']) {
                 const garrisonNode = 'GARRISON01';
                 allLocations.forEach(loc => {
                     if (loc.id !== garrisonNode && currentTravelGraph[loc.id] && currentTravelGraph[garrisonNode]) {
                         currentTravelGraph[loc.id][garrisonNode] = 1;
-                        routeInfoMap[`${loc.id}-${garrisonNode}`] = {
-                            Method: 'Garrison Hearthstone',
-                            PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
-                            Requires_Class: '', Requires_Item: '',
-                            Notes: `Garrison Hearthstone to Garrison`
+                        routeInfoMap[`${loc.id}-GARRISON01`] = {
+                            Method: 'Garrison Hearthstone', PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
+                            Requires_Class: '', Requires_Item: '', Notes: `Garrison Hearthstone to Garrison`
                         };
                     }
                 });
             }
-            // Dalaran Hearthstone (Broken Isles)
             if (selectedCharacter.HasDalaranHS === 'TRUE' && nodeNameMap['DALL01']) {
                 const dalaranNode = 'DALL01';
                 allLocations.forEach(loc => {
                     if (loc.id !== dalaranNode && currentTravelGraph[loc.id] && currentTravelGraph[dalaranNode]) {
                         currentTravelGraph[loc.id][dalaranNode] = 1;
                         routeInfoMap[`${loc.id}-${dalaranNode}`] = {
-                            Method: 'Dalaran Hearthstone',
-                            PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
-                            Requires_Class: '', Requires_Item: '',
-                            Notes: `Dalaran Hearthstone to Broken Isles Dalaran`
+                            Method: 'Dalaran Hearthstone', PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
+                            Requires_Class: '', Requires_Item: '', Notes: `Dalaran Hearthstone to Broken Isles Dalaran`
                         };
                     }
                 });
             }
-            // Argent Tabard (Teleports to ICC_FP01)
             if (selectedCharacter.HasArgentTabard === 'TRUE' && nodeNameMap['ICC_FP01']) {
                 const iccNode = 'ICC_FP01';
                 allLocations.forEach(loc => {
                     if (loc.id !== iccNode && currentTravelGraph[loc.id] && currentTravelGraph[iccNode]) {
                         currentTravelGraph[loc.id][iccNode] = 1;
                         routeInfoMap[`${loc.id}-${iccNode}`] = {
-                            Method: 'Argent Tabard',
-                            PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
-                            Requires_Class: '', Requires_Item: '',
-                            Notes: `Argent Tabard to Argent Vanguard (ICC)`
+                            Method: 'Argent Tabard', PassiveTime_Secs: '1', ActiveTime_Secs: '0', GoldCost: '0',
+                            Requires_Class: '', Requires_Item: '', Notes: `Argent Tabard to Argent Vanguard (ICC)`
                         };
                     }
                 });
             }
         }
-        // --- End character-specific graph building ---
 
         let allFoundPaths = [];
         try {
-            // Use the new DFS function to find all simple paths
             allFoundPaths = findAllPathsDFS(currentTravelGraph, startNode, endNode);
             console.log(`Found ${allFoundPaths.length} raw paths.`);
         } catch(e) {
@@ -243,18 +227,18 @@ try {
         }
 
         let processedPaths = [];
-        const uniquePathStrings = new Set(); // To store stringified paths for uniqueness
+        const uniquePathStrings = new Set();
 
         for (const pathIds of allFoundPaths) {
             let totalTime = 0, totalCost = 0, totalActiveTime = 0, loadingScreens = 0;
             const methods = new Set();
-            let isValidPath = true; // Flag to check if all segments have info
+            let isValidPath = true;
 
             for (let j = 0; j < pathIds.length - 1; j++) {
                 const u = pathIds[j];
                 const v = pathIds[j+1];
                 const routeKey = `${u}-${v}`;
-                const routeInfo = routeInfoMap[routeKey]; // Get info from the global map
+                const routeInfo = routeInfoMap[routeKey];
 
                 if(routeInfo) {
                     const activeTime = parseInt(routeInfo.ActiveTime_Secs || 0);
@@ -268,34 +252,32 @@ try {
                         loadingScreens++;
                     }
                 } else {
-                    // This handles dynamically added routes (like hearthstones) which don't have full routeInfo in the map
-                    // We know their weight is 1, cost 0, active 0, passive 1.
-                    // This assumes any edge with weight 1 is a dynamic teleport.
                     if (currentTravelGraph[u] && currentTravelGraph[u][v] === 1) {
-                        const dynamicMethod = 'Teleport (Character Ability)'; // More descriptive
+                        const dynamicMethod = 'Teleport (Character Ability)';
                         totalActiveTime += 0;
-                        totalTime += 1; // Represents minimal time for a teleport
+                        totalTime += 1;
                         totalCost += 0;
                         methods.add(dynamicMethod);
                         loadingScreens++; 
                     } else {
-                        // If no routeInfo and not a dynamic teleport, something is wrong with the graph construction
                         console.warn(`Path segment ${u}-${v} has no routeInfo and is not a dynamic teleport. Skipping path.`);
-                        isValidPath = false; // Mark path as invalid
-                        break; // Exit inner loop
+                        isValidPath = false;
+                        break;
                     }
                 }
             }
 
             if (isValidPath) {
                 const bestScore = totalTime + (loadingScreens * 30);
+                // Send both NodeIDs (for plotting) and NodeNames (for display)
                 const pathNames = pathIds.map(id => nodeNameMap[id] || id);
-                const pathString = JSON.stringify(pathNames); // Use stringified path for uniqueness check
+                const pathString = JSON.stringify(pathIds); // Use NodeIDs for uniqueness check
 
                 if (!uniquePathStrings.has(pathString)) {
                     uniquePathStrings.add(pathString);
                     processedPaths.push({
-                        path: pathNames,
+                        path: pathIds, // This now contains NodeIDs
+                        pathNames: pathNames, // This contains NodeNames for display
                         totalTime, totalCost, totalActiveTime, loadingScreens, bestScore,
                         methods: Array.from(methods)
                     });
@@ -309,11 +291,10 @@ try {
 
 } catch (error) {
     console.error("CRITICAL SERVER STARTUP ERROR:", error);
-    process.exit(1); // Exit if initial data loading or graph building fails
+    process.exit(1);
 }
 
 // 5. Serve the Frontend
-// IMPORTANT: Define static file serving AFTER all API routes
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'g2g-full-app.html'));
 });

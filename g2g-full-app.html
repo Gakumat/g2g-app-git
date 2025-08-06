@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gadgetzan2Grimrail</title>
+    <title>Gadgetzan2Gilneas</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,13 +53,84 @@
         .autocomplete-items div:hover {
             background-color: #f3f4f6;
         }
+        /* Style for the route detail steps */
+        .route-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .route-step-icon {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            color: #4CAF50; /* Green for travel */
+        }
+        .route-step-info {
+            flex-grow: 1;
+        }
+        .route-step-time {
+            font-weight: bold;
+            color: #555;
+        }
+        .route-step-method {
+            font-size: 0.875rem;
+            color: #777;
+        }
+        .route-step-location {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #333;
+        }
+        /* Canvas specific styling */
+        #azeroth-map-canvas {
+            display: block; /* Remove extra space below canvas */
+            width: 100%;
+            height: 100%;
+            border-radius: 0.5rem; /* Match parent's rounded-lg */
+            background-color: #4d4d4d; /* Fallback background */
+            cursor: grab; /* Indicate draggable */
+        }
+        #azeroth-map-canvas.dragging {
+            cursor: grabbing;
+        }
+        .map-controls {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+        .map-controls button {
+            background-color: rgba(255, 255, 255, 0.8);
+            border: 1px solid #ccc;
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 0.5rem;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+        .map-controls button:hover {
+            background-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
     </style>
 </head>
 <body class="bg-parchment">
 
     <header class="top-bar w-full p-4 border-b border-stone-300 shadow-md">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Grimrail</h1>
+            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Gilneas</h1>
             <div class="flex items-center gap-2 flex-grow md:flex-grow-0">
                 <div class="autocomplete-container md:w-48">
                     <input type="text" id="start-node-input" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
@@ -78,28 +149,262 @@
 
     <div class="flex flex-col lg:flex-row max-w-7xl mx-auto">
         <div class="w-full lg:w-2/5 p-4 lg:p-6">
-            <div id="results-container" class="space-y-4">
+            <!-- Route List Container -->
+            <div id="route-list-view" class="space-y-4">
                 <p class="text-center text-stone-500">Enter a start and end location to find routes.</p>
             </div>
+
+            <!-- Route Detail Container (Initially Hidden) -->
+            <div id="route-detail-view" class="hidden bg-white/60 border border-stone-300 rounded-lg p-6 shadow-lg">
+                <button id="back-to-list-button" class="bg-stone-500 text-white px-3 py-1 rounded-md mb-4 hover:bg-stone-600 transition-colors flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                    Back to Routes
+                </button>
+                <h2 id="detail-route-title" class="font-title text-xl font-bold text-stone-800 mb-4"></h2>
+                <div class="flex justify-between items-center mb-4">
+                    <p class="text-lg text-stone-700">Total Time: <span id="detail-total-time" class="font-bold"></span></p>
+                    <p class="text-lg text-stone-700">Total Cost: <span id="detail-total-cost" class="font-bold"></span></p>
+                </div>
+                <p class="text-sm text-stone-600 mb-4">Loading Screens: <span id="detail-loading-screens" class="font-bold"></span></p>
+                
+                <h3 class="font-bold text-stone-700 mb-3">Steps:</h3>
+                <div id="detail-route-steps" class="space-y-4">
+                    <!-- Route steps will be dynamically inserted here -->
+                </div>
+            </div>
         </div>
-        <div class="w-full lg:w-3/5 p-2 lg:p-4">
-            <div class="bg-stone-300 rounded-lg w-full map-container sticky top-24">
-                <img src="https://placehold.co/1200x900/4d4d4d/fdf6e3?text=Azeroth+Map" 
-                     alt="Map of Azeroth" 
-                     class="w-full h-full object-cover rounded-lg">
+        <div class="w-full lg:w-3/5 p-2 lg:p-4 relative">
+            <div class="bg-stone-300 rounded-lg w-full map-container sticky top-24 overflow-hidden">
+                <canvas id="azeroth-map-canvas"></canvas>
+            </div>
+            <!-- Map Controls -->
+            <div class="map-controls">
+                <button id="zoom-in-button">+</button>
+                <button id="zoom-out-button">-</button>
+                <button id="reset-view-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356-2A8.001 8.001 0 004 12v1a8.001 8.001 0 0015.356 2H20v-5h-.582m0 0L14 10m6 0l-6-6"/></svg>
+                </button>
             </div>
         </div>
     </div>
 
 <script>
-    // Define the base URL for your API. This should match where your Node.js server is listening.
     const API_BASE_URL = 'http://localhost:3000';
+
+    // --- Map Drawing Variables ---
+    const mapCanvas = document.getElementById('azeroth-map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    const mapImage = new Image();
+    mapImage.src = 'https://i.redd.it/cp54dlegl1w21.jpg'; 
+    
+    let nodeCoordinates = {}; // This will now be populated dynamically from fetched locations
+
+    // --- Map Interaction State ---
+    let currentScale = 1.0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let isDragging = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let currentDisplayedRoute = null; // To redraw the route on resize/pan/zoom
+
+    // Initial fit scale and offset (calculated once map image loads)
+    let initialScale = 1.0;
+    let initialOffsetX = 0;
+    let initialOffsetY = 0;
+
+    // Function to calculate initial fit and reset view
+    function resetView() {
+        if (!mapImage.complete || mapImage.naturalWidth === 0) {
+            return;
+        }
+
+        mapCanvas.width = mapCanvas.offsetWidth;
+        mapCanvas.height = mapCanvas.offsetHeight;
+
+        const imageAspectRatio = mapImage.naturalWidth / mapImage.naturalHeight;
+        const canvasAspectRatio = mapCanvas.width / mapCanvas.height;
+
+        if (imageAspectRatio > canvasAspectRatio) {
+            initialScale = mapCanvas.width / mapImage.naturalWidth;
+            initialOffsetX = 0;
+            initialOffsetY = (mapCanvas.height - mapImage.naturalHeight * initialScale) / 2;
+        } else {
+            initialScale = mapCanvas.height / mapImage.naturalHeight;
+            initialOffsetX = (mapCanvas.width - mapImage.naturalWidth * initialScale) / 2;
+            initialOffsetY = 0;
+        }
+
+        currentScale = initialScale;
+        offsetX = initialOffsetX;
+        offsetY = initialOffsetY;
+        drawMapAndRoute(currentDisplayedRoute);
+    }
+
+    // Function to draw the map and optionally a route
+    function drawMapAndRoute(routeToDraw = null) {
+        mapCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+        mapCtx.save();
+
+        mapCtx.translate(offsetX, offsetY);
+        mapCtx.scale(currentScale, currentScale);
+
+        if (mapImage.complete && mapImage.naturalWidth > 0) {
+            mapCtx.drawImage(mapImage, 0, 0, mapImage.naturalWidth, mapImage.naturalHeight);
+        } else {
+            mapCtx.fillStyle = '#4d4d4d';
+            mapCtx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+            mapCtx.fillStyle = '#fdf6e3';
+            mapCtx.font = '24px Arial';
+            mapCtx.textAlign = 'center';
+            mapCtx.fillText('Loading Azeroth Map...', mapCanvas.width / 2, mapCanvas.height / 2);
+        }
+
+        if (routeToDraw && routeToDraw.path && routeToDraw.path.length > 1) {
+            mapCtx.beginPath();
+            mapCtx.strokeStyle = '#FFD700';
+            mapCtx.lineWidth = 4 / currentScale;
+            mapCtx.shadowColor = 'rgba(255, 215, 0, 0.7)';
+            mapCtx.shadowBlur = 10 / currentScale;
+
+            const startCoord = nodeCoordinates[routeToDraw.path[0]];
+            if (startCoord) {
+                mapCtx.moveTo(startCoord[0], startCoord[1]);
+            }
+
+            for (let i = 1; i < routeToDraw.path.length; i++) {
+                const nodeID = routeToDraw.path[i];
+                const coord = nodeCoordinates[nodeID];
+                if (coord) {
+                    mapCtx.lineTo(coord[0], coord[1]);
+                }
+            }
+            mapCtx.stroke();
+
+            mapCtx.fillStyle = '#FFD700';
+            mapCtx.strokeStyle = '#8B0000';
+            mapCtx.lineWidth = 2 / currentScale;
+            const nodeRadius = 7 / currentScale;
+
+            routeToDraw.path.forEach(nodeID => {
+                const coord = nodeCoordinates[nodeID];
+                if (coord) {
+                    mapCtx.beginPath();
+                    mapCtx.arc(coord[0], coord[1], nodeRadius, 0, Math.PI * 2);
+                    mapCtx.fill();
+                    mapCtx.stroke();
+                }
+            });
+
+            mapCtx.shadowColor = 'transparent';
+            mapCtx.shadowBlur = 0;
+        }
+
+        mapCtx.restore();
+    }
+
+    mapImage.onload = () => {
+        resetView();
+    };
+    if (mapImage.complete) {
+        resetView();
+    }
+    window.addEventListener('resize', resetView);
+
+    mapCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const scaleAmount = 1.1;
+        const mouseX = e.clientX - mapCanvas.getBoundingClientRect().left;
+        const mouseY = e.clientY - mapCanvas.getBoundingClientRect().top;
+
+        const mouseCanvasX = (mouseX - offsetX) / currentScale;
+        const mouseCanvasY = (mouseY - offsetY) / currentScale;
+
+        let newScale = e.deltaY < 0 ? currentScale * scaleAmount : currentScale / scaleAmount;
+
+        newScale = Math.max(initialScale * 0.5, Math.min(newScale, initialScale * 5));
+
+        offsetX = mouseX - mouseCanvasX * newScale;
+        offsetY = mouseY - mouseCanvasY * newScale;
+
+        currentScale = newScale;
+        drawMapAndRoute(currentDisplayedRoute);
+    });
+
+    mapCanvas.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        mapCanvas.classList.add('dragging');
+    });
+
+    mapCanvas.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+            const dx = e.clientX - lastMouseX;
+            const dy = e.clientY - lastMouseY;
+            offsetX += dx;
+            offsetY += dy;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+            drawMapAndRoute(currentDisplayedRoute);
+        }
+    });
+
+    mapCanvas.addEventListener('mouseup', () => {
+        isDragging = false;
+        mapCanvas.classList.remove('dragging');
+    });
+
+    mapCanvas.addEventListener('mouseout', () => {
+        isDragging = false;
+        mapCanvas.classList.remove('dragging');
+    });
+
+    document.getElementById('zoom-in-button').addEventListener('click', () => {
+        const scaleAmount = 1.2;
+        const centerCanvasX = mapCanvas.width / 2;
+        const centerCanvasY = mapCanvas.height / 2;
+
+        const mouseCanvasX = (centerCanvasX - offsetX) / currentScale;
+        const mouseCanvasY = (centerCanvasY - offsetY) / currentScale;
+
+        let newScale = currentScale * scaleAmount;
+        newScale = Math.min(newScale, initialScale * 5);
+
+        offsetX = centerCanvasX - mouseCanvasX * newScale;
+        offsetY = centerCanvasY - mouseCanvasY * newScale;
+        currentScale = newScale;
+        drawMapAndRoute(currentDisplayedRoute);
+    });
+
+    document.getElementById('zoom-out-button').addEventListener('click', () => {
+        const scaleAmount = 1.2;
+        const centerCanvasX = mapCanvas.width / 2;
+        const centerCanvasY = mapCanvas.height / 2;
+
+        const mouseCanvasX = (centerCanvasX - offsetX) / currentScale;
+        const mouseCanvasY = (centerCanvasY - offsetY) / currentScale;
+
+        let newScale = currentScale / scaleAmount;
+        newScale = Math.max(newScale, initialScale * 0.5);
+
+        offsetX = centerCanvasX - mouseCanvasX * newScale;
+        offsetY = centerCanvasY - mouseCanvasY * newScale;
+        currentScale = newScale;
+        drawMapAndRoute(currentDisplayedRoute);
+    });
+
+    document.getElementById('reset-view-button').addEventListener('click', resetView);
+
 
     document.addEventListener('DOMContentLoaded', function () {
         const findButton = document.getElementById('find-route-button');
         const startInput = document.getElementById('start-node-input');
         const endInput = document.getElementById('end-node-input');
-        const resultsContainer = document.getElementById('results-container');
+        const routeListView = document.getElementById('route-list-view');
+        const routeDetailView = document.getElementById('route-detail-view');
+        const backToListButton = document.getElementById('back-to-list-button');
         const characterSelect = document.getElementById('character-select');
 
         let allLocations = [];
@@ -107,20 +412,27 @@
         let startNodeId = 'GADG01'; 
         let endNodeId = 'GILNEAS01'; 
         let selectedCharacterId = ''; 
+        let fetchedRoutesData = []; 
 
-        // --- AUTOCOMPLETE & LOCATION LOADING LOGIC ---
-        fetch(`${API_BASE_URL}/api/locations`) // Use API_BASE_URL
+        fetch(`${API_BASE_URL}/api/locations`) 
             .then(response => response.json())
             .then(data => {
                 allLocations = data;
+                allLocations.forEach(loc => {
+                    if (loc.coordX !== undefined && loc.coordY !== undefined && !isNaN(loc.coordX) && !isNaN(loc.coordY)) {
+                        nodeCoordinates[loc.id] = [loc.coordX, loc.coordY];
+                    } else {
+                        console.warn(`Node ${loc.id} (${loc.name}) has invalid or missing coordinates: [${loc.coordX}, ${loc.coordY}]. It will not be drawn on the map.`);
+                    }
+                });
+                resetView(); 
             })
             .catch(error => {
                 console.error('Error fetching locations:', error);
-                resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">Failed to load locations for autocomplete. Server might be down or not accessible at ${API_BASE_URL}.</p>`;
+                routeListView.innerHTML = `<p class="text-red-600 font-bold text-center">Failed to load locations for autocomplete. Server might be down or not accessible at ${API_BASE_URL}.</p>`;
             });
 
-        // --- CHARACTER SELECT LOGIC ---
-        fetch(`${API_BASE_URL}/api/characters`) // Use API_BASE_URL
+        fetch(`${API_BASE_URL}/api/characters`) 
             .then(response => response.json())
             .then(data => {
                 allCharacters = data;
@@ -137,7 +449,6 @@
             })
             .catch(error => {
                 console.error('Error fetching characters:', error);
-                // Display a message if characters can't be loaded
             });
 
         characterSelect.addEventListener('change', function() {
@@ -145,7 +456,6 @@
             console.log('Selected Character ID:', selectedCharacterId);
         });
 
-        // --- AUTOCOMPLETE SETUP FUNCTION ---
         function setupAutocomplete(inputElement) {
             inputElement.addEventListener("input", function (e) {
                 let val = this.value;
@@ -198,38 +508,101 @@
         setupAutocomplete(startInput);
         setupAutocomplete(endInput);
 
-        // --- FIND ROUTE LOGIC ---
-        findButton.addEventListener('click', function () {
-            resultsContainer.innerHTML = `<p class="text-center font-bold text-stone-700">Calculating routes...</p>`;
+        function showRouteList() {
+            routeListView.classList.remove('hidden');
+            routeDetailView.classList.add('hidden');
+            currentDisplayedRoute = null;
+            drawMapAndRoute();
+        }
 
-            fetch(`${API_BASE_URL}/api/route?startNode=${startNodeId}&endNode=${endNodeId}&characterProfileId=${selectedCharacterId}`) // Use API_BASE_URL
+        function showRouteDetail(route) {
+            routeListView.classList.add('hidden');
+            routeDetailView.classList.remove('hidden');
+
+            document.getElementById('detail-route-title').textContent = route.methods.join(' & ');
+            document.getElementById('detail-total-time').textContent = formatTime(route.totalTime);
+            document.getElementById('detail-total-cost').textContent = formatCost(route.totalCost);
+            document.getElementById('detail-loading-screens').textContent = route.loadingScreens;
+
+            const stepsContainer = document.getElementById('detail-route-steps');
+            stepsContainer.innerHTML = '';
+
+            let currentStepHtml = `
+                <div class="route-step">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="route-step-icon text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <div class="route-step-info">
+                        <p class="route-step-location">${route.pathNames[0]}</p>
+                        <p class="route-step-method text-stone-500">Start Location</p>
+                    </div>
+                </div>
+            `;
+            stepsContainer.innerHTML += currentStepHtml;
+
+            for (let i = 0; i < route.path.length - 1; i++) {
+                const u = route.pathNames[i]; // Use pathNames for display
+                const v = route.pathNames[i+1]; // Use pathNames for display
+                const method = route.methods.join(' / ');
+                const segmentTime = route.totalTime / (route.path.length - 1);
+
+                currentStepHtml = `
+                    <div class="route-step">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="route-step-icon text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17l-2-2m0 0l2-2m-2 2h10m6 0a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        <div class="route-step-info">
+                            <p class="route-step-method">${method}</p>
+                            <p class="route-step-time">${formatTime(segmentTime)}</p>
+                            <p class="route-step-location">to ${v}</p>
+                        </div>
+                    </div>
+                `;
+                stepsContainer.innerHTML += currentStepHtml;
+            }
+
+            currentDisplayedRoute = route;
+            drawMapAndRoute(currentDisplayedRoute);
+        }
+
+        function formatTime(totalSeconds) {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return `${mins}m ${secs}s`;
+        }
+
+        function formatCost(totalCopper) {
+            const g = Math.floor(totalCopper / 10000); 
+            const s = Math.floor((totalCopper % 10000) / 100);
+            const c = totalCopper % 100;
+            let costString = '';
+            if (g > 0) costString += `${g}g `;
+            if (s > 0) costString += `${s}s `;
+            if (c > 0 || (g === 0 && s === 0)) costString += `${c}c`; 
+            return costString || '0c';
+        }
+
+        findButton.addEventListener('click', function () {
+            routeListView.innerHTML = `<p class="text-center font-bold text-stone-700">Calculating routes...</p>`;
+            showRouteList();
+
+            fetch(`${API_BASE_URL}/api/route?startNode=${startNodeId}&endNode=${endNodeId}&characterProfileId=${selectedCharacterId}`) 
                 .then(response => response.json())
                 .then(data => {
-                    resultsContainer.innerHTML = '';
+                    routeListView.innerHTML = '';
                     if (data.error) {
-                        resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">${data.error}</p>`;
+                        routeListView.innerHTML = `<p class="text-red-600 font-bold text-center">${data.error}</p>`;
                         return;
                     }
 
-                    const fastestTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalTime)) : 0;
-                    const mostConvenientTime = data.routes.length > 0 ? Math.min(...data.routes.map(r => r.totalActiveTime)) : 0;
+                    fetchedRoutesData = data.routes;
+
+                    const fastestTime = fetchedRoutesData.length > 0 ? Math.min(...fetchedRoutesData.map(r => r.totalTime)) : 0;
+                    const mostConvenientTime = fetchedRoutesData.length > 0 ? Math.min(...fetchedRoutesData.map(r => r.totalActiveTime)) : 0;
                     
-                    data.routes.forEach((route, index) => {
-                        const mins = Math.floor(route.totalTime / 60);
-                        const secs = route.totalTime % 60;
-                        const timeString = `${mins}m ${secs}s`;
-
-                        const g = Math.floor(route.totalCost / 10000); 
-                        const s = Math.floor((route.totalCost % 10000) / 100);
-                        const c = route.totalCost % 100;
-                        let costString = '';
-                        if (g > 0) costString += `${g}g `;
-                        if (s > 0) costString += `${s}s `;
-                        if (c > 0 || (g === 0 && s === 0)) costString += `${c}c`; 
-
+                    fetchedRoutesData.forEach((route, index) => {
+                        const timeString = formatTime(route.totalTime);
+                        const costString = formatCost(route.totalCost);
                         const routeTitle = route.methods.length > 0 ? route.methods.join(' & ') : 'Mixed Travel';
                         
-                        const intermediateStops = route.path.slice(1, -1);
+                        // Use route.pathNames for display
+                        const intermediateStops = route.pathNames.slice(1, -1);
                         let viaString = '';
                         if (intermediateStops.length > 0) {
                             viaString = `<p class="text-xs text-stone-500 mt-1">via ${intermediateStops.join(', ')}</p>`;
@@ -246,9 +619,8 @@
                              tagsHTML += '<span class="text-xs font-bold text-white bg-orange-500 px-2 py-1 rounded-full mr-1">CONVENIENT</span>';
                         }
 
-
                         const cardHTML = `
-                            <div class="bg-white/60 border border-stone-300 rounded-lg p-4 transition-all hover:bg-white/90 hover:shadow-lg cursor-pointer">
+                            <div class="route-card bg-white/60 border border-stone-300 rounded-lg p-4 transition-all hover:bg-white/90 hover:shadow-lg cursor-pointer" data-route-index="${index}">
                                 <div class="flex justify-between items-start">
                                     <div class="flex-grow">
                                         <h3 class="font-bold text-base text-stone-800">${routeTitle}</h3>
@@ -260,23 +632,33 @@
                                     </div>
                                     <div class="text-right pl-4 flex-shrink-0">
                                         <div class="flex justify-end gap-1 mb-1">${tagsHTML}</div>
-                                        <p class="font-bold text-lg text-stone-800">${costString || '0c'}</p>
+                                        <p class="font-bold text-lg text-stone-800">${costString}</p>
                                     </div>
                                 </div>
                             </div>
                         `;
-                        resultsContainer.innerHTML += cardHTML;
+                        routeListView.innerHTML += cardHTML;
                     });
 
-                    if (data.routes.length === 0) {
-                         resultsContainer.innerHTML = `<p class="text-orange-600 font-bold text-center">No routes found. Try expanding your Routes.csv file!</p>`;
+                    if (fetchedRoutesData.length === 0) {
+                         routeListView.innerHTML = `<p class="text-orange-600 font-bold text-center">No routes found. Try expanding your Routes.csv file!</p>`;
                     }
+
+                    document.querySelectorAll('.route-card').forEach(card => {
+                        card.addEventListener('click', function() {
+                            const index = parseInt(this.dataset.routeIndex);
+                            showRouteDetail(fetchedRoutesData[index]);
+                        });
+                    });
+
                 })
                 .catch(error => {
                     console.error('Error fetching route:', error);
-                    resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">An unexpected error occurred. Check the server console.</p>`;
+                    routeListView.innerHTML = `<p class="text-red-600 font-bold text-center">An unexpected error occurred. Check the server console.</p>`;
                 });
         });
+
+        backToListButton.addEventListener('click', showRouteList);
     });
 </script>
 </body>
