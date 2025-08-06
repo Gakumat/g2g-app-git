@@ -1,4 +1,4 @@
-// server.js - Final Version with Multi-Route Logic
+// server.js - Final Version with Multi-Route Logic & Rankings
 
 // 1. Import all our tools
 const express = require('express');
@@ -15,16 +15,15 @@ console.log("--- Starting Server ---");
 
 let allLocations = [];
 let nodeNameMap = {};
-let baseTravelGraph = {};
-let routes = []; // Make routes accessible to the API handler
+let routeInfoMap = {}; // To store full route details
+let baseTravelGraph = {}; // The main graph with all routes
 
 try {
-    console.log("Step 1: Reading CSV files from /data folder...");
+    // Load the CSV data from your /data folder
     const nodesCSV = fs.readFileSync(path.join(__dirname, 'data', 'Nodes.csv'), 'utf8');
     let routesCSV = fs.readFileSync(path.join(__dirname, 'data', 'Routes.csv'), 'utf8');
     const destinationsCSV = fs.readFileSync(path.join(__dirname, 'data', 'Destinations.csv'), 'utf8');
-    console.log("CSV files read successfully.");
-
+    
     // ** ROBUST DATA CLEANING **
     const routesLines = routesCSV.split('\n');
     let headerRowIndex = -1;
@@ -36,17 +35,12 @@ try {
     }
     if (headerRowIndex !== -1) {
         routesCSV = routesLines.slice(headerRowIndex).join('\n');
-        console.log("Cleaned extra lines from Routes.csv.");
     }
 
-    console.log("Step 2: Parsing CSV data...");
     const nodes = Papa.parse(nodesCSV, { header: true, skipEmptyLines: true }).data;
-    // Assign parsed routes to the higher-scoped variable
-    routes = Papa.parse(routesCSV, { header: true, skipEmptyLines: true }).data;
+    const routes = Papa.parse(routesCSV, { header: true, skipEmptyLines: true }).data;
     const destinations = Papa.parse(destinationsCSV, { header: true, skipEmptyLines: true }).data;
-    console.log(`Parsed ${nodes.length} nodes and ${routes.length} routes.`);
     
-    // Create a combined list of all possible start/end points for autocomplete
     const locationSet = new Set();
     nodes.forEach(node => {
         if (node.NodeID && node.NodeName) {
@@ -67,10 +61,9 @@ try {
         }
     });
     allLocations = Array.from(locationSet).map(item => JSON.parse(item));
-    console.log(`Loaded ${allLocations.length} unique locations for autocomplete.`);
+    console.log(`Loaded ${allLocations.length} unique locations.`);
 
     // 3. Build the Travel Graph
-    console.log("Step 3: Building the travel graph...");
     nodes.forEach(node => {
         if (node.NodeID) baseTravelGraph[node.NodeID.trim()] = {};
     });
@@ -78,120 +71,88 @@ try {
     routes.forEach(route => {
         const start = (route.NodeID || route.StartNodeID)?.trim();
         const end = (route.DestinationID || route.EndNodeID)?.trim();
-        
-        if (!start || !end) {
-            console.log(`[GRAPH_WARNING] Skipping route with missing start/end:`, route);
-            return;
-        }
-        
-        if (typeof baseTravelGraph[start] === 'undefined') {
-            console.log(`[GRAPH_ERROR] Start node '${start}' from routes file does not exist in nodes file!`);
-            return;
-        }
-        if (typeof baseTravelGraph[end] === 'undefined') {
-             console.log(`[GRAPH_ERROR] End node '${end}' from routes file does not exist in nodes file!`);
-             return;
-        }
-
         const weight = parseInt(route.PassiveTime_Secs || 0) + parseInt(route.ActiveTime_Secs || 0);
 
-        if (!isNaN(weight)) {
+        if (start && end && typeof baseTravelGraph[start] !== 'undefined' && !isNaN(weight)) {
             baseTravelGraph[start][end] = weight;
-        } else {
-            console.log(`[GRAPH_WARNING] Skipping route with invalid weight:`, route);
+            routeInfoMap[`${start}-${end}`] = route;
         }
     });
-    console.log("Travel graph built successfully. Server is ready.");
+    console.log("Travel graph built successfully.");
 
     // 4. Create API Endpoints
     app.get('/api/locations', (req, res) => {
         res.json(allLocations);
     });
 
-    // --- NEW MULTI-ROUTE HANDLER ---
     app.get('/api/route', (req, res) => {
         const { startNode, endNode } = req.query;
-        console.log(`\n--- New Multi-Route Request: ${startNode} -> ${endNode} ---`);
-    
         let foundPaths = new Map();
-    
-        // --- Path 1: Find the absolute fastest route ---
+
         try {
             const pathIds = dijkstra.find_path(baseTravelGraph, startNode, endNode);
             foundPaths.set(JSON.stringify(pathIds), pathIds);
-            console.log("Found primary path.");
-        } catch(e) {
-            console.log("Could not find the primary path.");
-        }
-    
-        // --- Find Alternatives by removing edges from the best path ---
+        } catch(e) {/* Fails silently if no path */}
+
         const primaryPath = foundPaths.values().next().value;
         if (primaryPath && primaryPath.length > 1) {
             for (let i = 0; i < primaryPath.length - 1; i++) {
                 let tempGraph = JSON.parse(JSON.stringify(baseTravelGraph));
                 const u = primaryPath[i];
                 const v = primaryPath[i+1];
-                
-                // Temporarily "break" one leg of the best journey
                 delete tempGraph[u][v];
-    
                 try {
-                    const alternativePathIds = dijkstra.find_path(tempGraph, startNode, endNode);
-                    // Only add it if it's a genuinely new path
-                    if (!foundPaths.has(JSON.stringify(alternativePathIds))) {
-                         foundPaths.set(JSON.stringify(alternativePathIds), alternativePathIds);
-                         console.log(`Found alternative path by removing ${u}->${v}`);
-                    }
-                } catch(e) {
-                    // It's normal for some removals to result in no path
-                }
+                    const altPathIds = dijkstra.find_path(tempGraph, startNode, endNode);
+                    foundPaths.set(JSON.stringify(altPathIds), altPathIds);
+                } catch(e) {/* Fails silently */}
             }
         }
         
         if (foundPaths.size === 0) {
-            console.log("ERROR: No paths found at all.");
             return res.status(404).json({ error: `No path could be found from ${startNode} to ${endNode}.` });
         }
-    
-        // Process all unique paths found into the detailed format the frontend expects
+
         let allPaths = [];
         for (const pathIds of foundPaths.values()) {
             let totalTime = 0;
             let totalCost = 0;
+            let totalActiveTime = 0;
+            let loadingScreens = 0;
             const methods = new Set();
-            for (let j = 0; j < pathIds.length - 1; j++) {
-                const segmentStartId = pathIds[j];
-                const segmentEndId = pathIds[j + 1];
-                
-                const routeInfo = routes.find(r => {
-                    const routeStart = (r.NodeID || r.StartNodeID)?.trim();
-                    const routeEnd = (r.DestinationID || r.EndNodeID)?.trim();
-                    return routeStart === segmentStartId && routeEnd === segmentEndId;
-                });
 
-                if (routeInfo) {
-                    totalTime += parseInt(routeInfo.PassiveTime_Secs || 0) + parseInt(routeInfo.ActiveTime_Secs || 0);
+            for (let j = 0; j < pathIds.length - 1; j++) {
+                const u = pathIds[j];
+                const v = pathIds[j+1];
+                const routeInfo = routeInfoMap[`${u}-${v}`];
+                if(routeInfo) {
+                    const activeTime = parseInt(routeInfo.ActiveTime_Secs || 0);
+                    const passiveTime = parseInt(routeInfo.PassiveTime_Secs || 0);
+                    totalActiveTime += activeTime;
+                    totalTime += activeTime + passiveTime;
                     totalCost += parseInt(routeInfo.GoldCost || 0);
-                    if (routeInfo.Method) {
-                        methods.add(routeInfo.Method.trim());
+                    const method = routeInfo.Method.trim();
+                    methods.add(method);
+                    if (method === 'Static Portal' || method === 'Boat' || method === 'Zeppelin') {
+                        loadingScreens++;
                     }
                 }
             }
-            const pathWithNames = pathIds.map(id => nodeNameMap[id] || id);
+            
+            const bestScore = totalTime + (loadingScreens * 30);
+
             allPaths.push({
-                path: pathWithNames,
-                totalTime, totalCost, methods: Array.from(methods)
+                path: pathIds.map(id => nodeNameMap[id] || id),
+                totalTime, totalCost, totalActiveTime, loadingScreens, bestScore,
+                methods: Array.from(methods)
             });
         }
         
-        // Sort paths by total time and return the top 3
-        allPaths.sort((a, b) => a.totalTime - b.totalTime);
-        console.log(`SUCCESS: Returning ${allPaths.length} unique routes.`);
+        allPaths.sort((a, b) => a.bestScore - b.bestScore);
         res.json({ routes: allPaths.slice(0, 3) });
     });
 
 } catch (error) {
-    console.error("CRITICAL SERVER ERROR:", error);
+    console.error("CRITICAL ERROR:", error);
     process.exit(1);
 }
 

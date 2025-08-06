@@ -166,6 +166,11 @@
                         resultsContainer.innerHTML = `<p class="text-red-600 font-bold text-center">${data.error}</p>`;
                         return;
                     }
+
+                    // --- RANKING LOGIC ---
+                    // Find the best values before we start building the cards
+                    const fastestTime = Math.min(...data.routes.map(r => r.totalTime));
+                    const mostConvenientTime = Math.min(...data.routes.map(r => r.totalActiveTime));
                     
                     data.routes.forEach((route, index) => {
                         const mins = Math.floor(route.totalTime / 60);
@@ -177,18 +182,28 @@
                         const costString = `${g > 0 ? g + 'g ' : ''}${s > 0 ? s + 's' : ''}`;
                         const routeTitle = route.methods.join(' & ');
                         
-                        // ** NEW LOGIC FOR "VIA" LINE **
-                        // Get all stops except the very first and very last
                         const intermediateStops = route.path.slice(1, -1);
                         let viaString = '';
                         if (intermediateStops.length > 0) {
                             viaString = `<p class="text-xs text-stone-500 mt-1">via ${intermediateStops.join(', ')}</p>`;
                         }
 
+                        // --- TAG GENERATION ---
+                        let tagsHTML = '';
+                        if (index === 0) { // The first result is always the BEST
+                            tagsHTML += '<span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full">BEST</span>';
+                        }
+                        if (route.totalTime === fastestTime) {
+                             tagsHTML += '<span class="text-xs font-bold text-white bg-blue-600 px-2 py-1 rounded-full">FASTEST</span>';
+                        }
+                        if (route.totalActiveTime === mostConvenientTime) {
+                             tagsHTML += '<span class="text-xs font-bold text-white bg-orange-500 px-2 py-1 rounded-full">CONVENIENT</span>';
+                        }
+
 
                         const cardHTML = `
                             <div class="bg-white/60 border border-stone-300 rounded-lg p-4 transition-all hover:bg-white/90 hover:shadow-lg cursor-pointer">
-                                <div class="flex justify-between items-center">
+                                <div class="flex justify-between items-start">
                                     <div class="flex-grow">
                                         <h3 class="font-bold text-base text-stone-800">${routeTitle}</h3>
                                         ${viaString} 
@@ -197,8 +212,8 @@
                                             <p class="text-sm text-stone-700 font-bold">${timeString}</p>
                                         </div>
                                     </div>
-                                    <div class="text-right pl-4">
-                                        ${index === 0 ? '<div class="flex justify-end mb-1"><span class="text-xs font-bold text-white bg-green-600 px-2 py-1 rounded-full">BEST</span></div>' : ''}
+                                    <div class="text-right pl-4 flex-shrink-0">
+                                        <div class="flex justify-end gap-1 mb-1">${tagsHTML}</div>
                                         <p class="font-bold text-lg text-stone-800">${costString || '0s'}</p>
                                     </div>
                                 </div>
