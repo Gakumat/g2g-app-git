@@ -1,45 +1,45 @@
-NodeID,NodeName,Zone,Faction,NodeType,CoordX,CoordY
-SW01,Stormwind City,Elwynn Forest,Alliance,Alliance Capital,2948,886
-OG01,Orgrimmar,Durotar,Horde,Horde Capital,3099,933
-IF01,Ironforge,Dun Morogh,Alliance,Alliance Capital,798,1863
-UC01,Undercity,Tirisfal Glades,Horde,Horde Capital,1293,586
-SWPORTAL01,Stormwind Portal Room,Elwynn Forest,Alliance,Portal Room,1539,1522
-OGPORTAL01,Orgrimmar Portal Room,Durotar,Horde,Portal Room,1152,1503
-SHATT01,Shattrath City,Terokkar Forest,Neutral,Expansion Hub,1372,1444
-DALN01,Dalaran (Northrend),Crystalsong Forest,Neutral,Expansion Hub,1958,1920
-DALL01,Dalaran (Broken Isles),Broken Isles,Neutral,Expansion Hub,2552,1775
-VSHRINE_A,Shrine of Seven Stars,Vale of Eternal Blossoms,Alliance,Alliance Hub,2282,512
-VSHRINE_H,Shrine of Two Moons,Vale of Eternal Blossoms,Horde,Horde Hub,2402,1805
-ORIBOS01,Oribos,The Maw,Neutral,Expansion Hub,1111,148
-VALD01,Valdrakken,Thaldraszus,Neutral,Expansion Hub,228,582
-BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Neutral Hub,3518,1601
-GADG01,Gadgetzan,Tanaris,Neutral,Neutral Hub,2325,497
-DORN01,Dornogal,Isle of Dorn,Neutral,Expansion Hub,111,415
-COT01,Caverns of Time,Tanaris,Neutral,Hub,2649,200
-STORMSHIELD01,Stormshield,Ashran,Alliance,Expansion Hub,764,1285
-GRIMFP_A01,Grimrail Deopt Flight Path (Alliance),Gorgrond,Alliance,Flight Master,378,56
-RAT01,Ratchet,The Barrens,Neutral,Hub,597,1764
-BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Hub,1270,473
-ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master,3821,1389
-THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub,1861,76
-HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub,2619,363
-WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub,687,1387
-ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master,2518,860
-THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub,84,877
-HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub,686,1735
-WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub,2301,1059
-MC01,Molten Core,Searing Gorge,Neutral,Instance Entrance,1010,1925
-FL01,Firelands,Mount Hyjal,Neutral,Instance Entrance,3055,1563
-DS01,Dragon Soul,Dragonblight,Neutral,Instance Entrance,1135,1294
-STOCKADE01,The Stockade,Elwynn Forest,Alliance,Instance Entrance,2797,841
-RFC01,Ragefire Chasm,Durotar,Horde,Instance Entrance,3278,1713
-GRIMRAIL01,Grimrail Depot,Gorgrond,Neutral,Instance Entrance,2271,467
-ICC01,Icecrown Citadel,Icecrown,Neutral,Instance Entrance,309,353
-GILNEAS01,Gilneas City,Gilneas,Alliance,Alliance Capital,3023,1602
-MENETHIL01,Menethil Harbor,Wetlands,Alliance,Boat,2889,1150
-RUTHERAN01,Rut'theran Village,Teldrassil,Alliance,Boat,3789,424
-LORDANEL01,Lor'danel,Darkshore,Alliance,Alliance Hub,3237,1042
-BORALUS01,Boralus,Tiragarde Sound,Alliance,Expansion Hub,262,338
-ULDUMPORTAL_A,"Ramkahen, Uldum (Portal)",Uldum,Alliance,Static Portal,3570,624
-MAGE_IF01,Ironforge (Mage Teleport),Dun Morogh,Alliance,Mage Teleport,588,1489
-MAGE_DA01,Darnassus (Mage Teleport),Teldrassil,Alliance,Mage Teleport,484,1126
+NodeID,NodeName,Zone,Faction,NodeType,CoordX,CoordY,InGameCoordX,InGameCoordY
+SW01,Stormwind City,Elwynn Forest,Alliance,Alliance Capital,764,248,47,26
+OG01,Orgrimmar,Durotar,Horde,Horde Capital,3674,527,88,95
+IF01,Ironforge,Dun Morogh,Alliance,Alliance Capital,1485,1176,76,16
+UC01,Undercity,Tirisfal Glades,Horde,Horde Capital,160,307,87,36
+SWPORTAL01,Stormwind Portal Room,Elwynn Forest,Alliance,Portal Room,819,1532,76,11
+OGPORTAL01,Orgrimmar Portal Room,Durotar,Horde,Portal Room,783,792,18,58
+SHATT01,Shattrath City,Terokkar Forest,Neutral,Expansion Hub,1946,1673,4,72
+DALN01,Dalaran (Northrend),Crystalsong Forest,Neutral,Expansion Hub,1460,1240,86,26
+DALL01,Dalaran (Broken Isles),Broken Isles,Neutral,Expansion Hub,1291,1047,76,38
+VSHRINE_A,Shrine of Seven Stars,Vale of Eternal Blossoms,Alliance,Alliance Hub,2300,1979,82,94
+VSHRINE_H,Shrine of Two Moons,Vale of Eternal Blossoms,Horde,Horde Hub,2031,1275,96,73
+ORIBOS01,Oribos,The Maw,Neutral,Expansion Hub,822,1567,35,15
+VALD01,Valdrakken,Thaldraszus,Neutral,Expansion Hub,2826,1619,14,43
+BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Neutral Hub,1168,1487,4,56
+GADG01,Gadgetzan,Tanaris,Neutral,Neutral Hub,2123,1965,98,52
+DORN01,Dornogal,Isle of Dorn,Neutral,Expansion Hub,2631,303,35,1
+COT01,Caverns of Time,Tanaris,Neutral,Hub,2361,2103,53,46
+STORMSHIELD01,Stormshield,Ashran,Alliance,Expansion Hub,3372,1760,33,69
+GRIMFP_A01,Grimrail Deopt Flight Path (Alliance),Gorgrond,Alliance,Flight Master,1188,2031,48,92
+RAT01,Ratchet,The Barrens,Neutral,Hub,396,800,15,51
+BBAY01,Booty Bay,Stranglethorn Vale,Neutral,Hub,1865,360,68,8
+ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master,3491,323,55,72
+THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub,661,532,88,83
+HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub,3302,245,75,5
+WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub,135,1179,71,4
+ICC_FP01,The Argent Vanguard (ICC),Icecrown,Neutral,Flight Master,265,1183,97,48
+THORIUM01,Thorium Point,Searing Gorge,Neutral,Neutral Hub,745,1610,85,89
+HYJAL01,Nordrassil (Mount Hyjal),Mount Hyjal,Neutral,Hub,1349,518,87,32
+WYRMREST01,Wyrmrest Temple,Dragonblight,Neutral,Hub,148,2027,15,34
+MC01,Molten Core,Searing Gorge,Neutral,Instance Entrance,1673,1717,89,28
+FL01,Firelands,Mount Hyjal,Neutral,Instance Entrance,800,1523,12,50
+DS01,Dragon Soul,Dragonblight,Neutral,Instance Entrance,414,1595,27,44
+STOCKADE01,The Stockade,Elwynn Forest,Alliance,Instance Entrance,3461,1712,21,31
+RFC01,Ragefire Chasm,Durotar,Horde,Instance Entrance,2169,2085,47,50
+GRIMRAIL01,Grimrail Depot,Gorgrond,Neutral,Instance Entrance,2716,2098,91,54
+ICC01,Icecrown Citadel,Icecrown,Neutral,Instance Entrance,2284,96,68,89
+GILNEAS01,Gilneas City,Gilneas,Alliance,Alliance Capital,2527,372,27,86
+MENETHIL01,Menethil Harbor,Wetlands,Alliance,Boat,3552,1894,50,85
+RUTHERAN01,Rut'theran Village,Teldrassil,Alliance,Boat,3418,797,86,81
+LORDANEL01,Lor'danel,Darkshore,Alliance,Alliance Hub,3812,1372,19,71
+BORALUS01,Boralus,Tiragarde Sound,Alliance,Expansion Hub,2618,81,67,43
+ULDUMPORTAL_A,"Ramkahen, Uldum (Portal)",Uldum,Alliance,Static Portal,3201,996,48,37
+MAGE_IF01,Ironforge (Mage Teleport),Dun Morogh,Alliance,Mage Teleport,898,271,100,39
+MAGE_DA01,Darnassus (Mage Teleport),Teldrassil,Alliance,Mage Teleport,1107,1623,17,6

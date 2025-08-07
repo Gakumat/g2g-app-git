@@ -7,11 +7,14 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lora:400;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Lora', serif;
             background-color: #fdf6e3; /* Parchment background */
+            display: flex; /* Make body a flex container */
+            flex-direction: column; /* Arrange children vertically */
+            min-height: 100vh; /* Ensure body takes at least full viewport height */
         }
         .font-title {
             font-family: 'Cinzel', serif;
@@ -24,9 +27,8 @@
             backdrop-filter: blur(8px);
         }
         @media (min-width: 1024px) {
-            .map-container {
-                height: calc(100vh - 2rem);
-            }
+            /* Map container height is now handled by flexbox, removed calc(100vh - 2rem) */
+            .map-container { height: 85vh }
         }
         /* --- Styles for Autocomplete --- */
         .autocomplete-container {
@@ -96,8 +98,8 @@
         }
         .map-controls {
             position: absolute;
-            bottom: 1rem;
-            right: 1rem;
+            bottom: 2rem; /* Increased padding */
+            right: 2rem;  /* Increased padding */
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
@@ -124,13 +126,31 @@
             background-color: rgba(255, 255, 255, 1);
             box-shadow: 0 4px 8px rgba(0,0,0,0.3);
         }
+        /* Copy confirmation message */
+        .copy-confirm {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .copy-confirm.show {
+            opacity: 1;
+        }
     </style>
 </head>
 <body class="bg-parchment">
 
-    <header class="top-bar w-full p-4 border-b border-stone-300 shadow-md">
+    <header class="top-bar w-full p-2 border-b border-stone-300 shadow-md">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <h1 class="font-title text-2xl font-bold text-stone-800">Gadgetzan2Gilneas</h1>
+            <img src="https://iili.io/FPg6wPe.png" alt="Gadgetzan2Gilneas Logo" style="width: auto; height: 150px;">
+            <h1 class="font-title text-2xl font-bold text-stone-800 hidden">Gadgetzan2Gilneas</h1>
             <div class="flex items-center gap-2 flex-grow md:flex-grow-0">
                 <div class="autocomplete-container md:w-48">
                     <input type="text" id="start-node-input" class="w-full p-2 bg-white/80 border border-stone-400 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500">
@@ -147,45 +167,67 @@
         </div>
     </header>
 
-    <div class="flex flex-col lg:flex-row max-w-7xl mx-auto">
-        <div class="w-full lg:w-2/5 p-4 lg:p-6">
-            <!-- Route List Container -->
-            <div id="route-list-view" class="space-y-4">
-                <p class="text-center text-stone-500">Enter a start and end location to find routes.</p>
-            </div>
+    <main class="flex-grow flex flex-col"> <!-- Added flex-grow and flex-col -->
+        <div class="flex flex-col lg:flex-row max-w-7xl mx-auto flex-grow"> <!-- Added flex-grow -->
+            <div class="w-full lg:w-2/5 p-4 lg:p-6">
+                <!-- Route List Container -->
+                <div id="route-list-view" class="space-y-4">
+                    <p class="text-center text-stone-500">Enter a start and end location to find routes.</p>
+                </div>
 
-            <!-- Route Detail Container (Initially Hidden) -->
-            <div id="route-detail-view" class="hidden bg-white/60 border border-stone-300 rounded-lg p-6 shadow-lg">
-                <button id="back-to-list-button" class="bg-stone-500 text-white px-3 py-1 rounded-md mb-4 hover:bg-stone-600 transition-colors flex items-center gap-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                    Back to Routes
-                </button>
-                <h2 id="detail-route-title" class="font-title text-xl font-bold text-stone-800 mb-4"></h2>
-                <div class="flex justify-between items-center mb-4">
-                    <p class="text-lg text-stone-700">Total Time: <span id="detail-total-time" class="font-bold"></span></p>
-                    <p class="text-lg text-stone-700">Total Cost: <span id="detail-total-cost" class="font-bold"></span></p>
+                <!-- Route Detail Container (Initially Hidden) -->
+                <div id="route-detail-view" class="hidden bg-white/60 border border-stone-300 rounded-lg p-6 shadow-lg">
+                    <button id="back-to-list-button" class="bg-stone-500 text-white px-3 py-1 rounded-md mb-4 hover:bg-stone-600 transition-colors flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                        Back to Routes
+                    </button>
+                    <h2 id="detail-route-title" class="font-title text-xl font-bold text-stone-800 mb-4"></h2>
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-lg text-stone-700">Total Time: <span id="detail-total-time" class="font-bold"></span></p>
+                        <p class="text-lg text-stone-700">Total Cost: <span id="detail-total-cost" class="font-bold"></span></p>
+                    </div>
+                    <p class="text-sm text-stone-600 mb-4">Loading Screens: <span id="detail-loading-screens" class="font-bold"></span></p>
+                    
+                    <h3 class="font-bold text-stone-700 mb-3">Steps:</h3>
+                    <div id="detail-route-steps" class="space-y-4">
+                        <!-- Route steps will be dynamically inserted here -->
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-stone-300">
+                        <h3 class="font-bold text-stone-700 mb-3">In-Game Commands:</h3>
+                        <div class="flex flex-col gap-2">
+                            <button id="copy-tomtom-button" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shadow-md flex items-center justify-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m-4 3H9m1.5-6.5L12 10l-1.5 1.5"/></svg>
+                                Copy TomTom Commands
+                            </button>
+                            <button id="copy-summary-button" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors shadow-md flex items-center justify-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m-4 3H9m1.5-6.5L12 10l-1.5 1.5"/></svg>
+                                Copy In-Game Summary
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <p class="text-sm text-stone-600 mb-4">Loading Screens: <span id="detail-loading-screens" class="font-bold"></span></p>
-                
-                <h3 class="font-bold text-stone-700 mb-3">Steps:</h3>
-                <div id="detail-route-steps" class="space-y-4">
-                    <!-- Route steps will be dynamically inserted here -->
+            </div>
+            <!--Map container section here I think-->
+            <div class="w-full lg:w-3/5 p-2 lg:p-4 relative"> <!-- Added flex-grow -->
+                <div class="bg-stone-300 rounded-lg w-full map-container relative overflow-hidden">
+                    <canvas id="azeroth-map-canvas"></canvas>
+                </div>
+                <!-- Map Controls -->
+                <div class="map-controls">
+                    <button id="zoom-in-button">+</button>
+                    <button id="zoom-out-button">-</button>
+                    <button id="reset-view-button">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356-2A8.001 8.001 0 004 12v1a8.001 8.001 0 0015.356 2H20v-5h-.582m0 0L14 10m6 0l-6-6"/></svg>
+                    </button>
                 </div>
             </div>
         </div>
-        <div class="w-full lg:w-3/5 p-2 lg:p-4 relative">
-            <div class="bg-stone-300 rounded-lg w-full map-container sticky top-24 overflow-hidden">
-                <canvas id="azeroth-map-canvas"></canvas>
-            </div>
-            <!-- Map Controls -->
-            <div class="map-controls">
-                <button id="zoom-in-button">+</button>
-                <button id="zoom-out-button">-</button>
-                <button id="reset-view-button">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356-2A8.001 8.001 0 004 12v1a8.001 8.001 0 0015.356 2H20v-5h-.582m0 0L14 10m6 0l-6-6"/></svg>
-                </button>
-            </div>
-        </div>
+    </main>
+
+    <!-- Copy Confirmation Message -->
+    <div id="copy-confirm-message" class="copy-confirm">
+        Copied to clipboard!
     </div>
 
 <script>
@@ -397,6 +439,32 @@
 
     document.getElementById('reset-view-button').addEventListener('click', resetView);
 
+    // --- Copy to Clipboard Function ---
+    function copyToClipboard(text, messageElementId = 'copy-confirm-message') {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed'; // Avoid scrolling to bottom
+        textArea.style.left = '-9999px'; // Hide element
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            const messageElement = document.getElementById(messageElementId);
+            if (messageElement) {
+                messageElement.classList.add('show');
+                setTimeout(() => {
+                    messageElement.classList.remove('show');
+                }, 2000); // Hide after 2 seconds
+            }
+        } catch (err) {
+            console.error('Unable to copy to clipboard', err);
+            // Fallback for older browsers or if execCommand fails
+            alert('Copy failed. Please copy manually: \n' + text);
+        }
+        document.body.removeChild(textArea);
+    }
+
 
     document.addEventListener('DOMContentLoaded', function () {
         const findButton = document.getElementById('find-route-button');
@@ -406,6 +474,9 @@
         const routeDetailView = document.getElementById('route-detail-view');
         const backToListButton = document.getElementById('back-to-list-button');
         const characterSelect = document.getElementById('character-select');
+        const copyTomTomButton = document.getElementById('copy-tomtom-button');
+        const copySummaryButton = document.getElementById('copy-summary-button');
+
 
         let allLocations = [];
         let allCharacters = [];
@@ -539,8 +610,8 @@
             stepsContainer.innerHTML += currentStepHtml;
 
             for (let i = 0; i < route.path.length - 1; i++) {
-                const u = route.pathNames[i]; // Use pathNames for display
-                const v = route.pathNames[i+1]; // Use pathNames for display
+                const u = route.pathNames[i];
+                const v = route.pathNames[i+1];
                 const method = route.methods.join(' / ');
                 const segmentTime = route.totalTime / (route.path.length - 1);
 
@@ -559,6 +630,10 @@
 
             currentDisplayedRoute = route;
             drawMapAndRoute(currentDisplayedRoute);
+
+            // Set up copy buttons for the current route
+            copyTomTomButton.onclick = () => copyToClipboard(route.tomTomCommands);
+            copySummaryButton.onclick = () => copyToClipboard(route.inGameSummary);
         }
 
         function formatTime(totalSeconds) {
@@ -601,7 +676,6 @@
                         const costString = formatCost(route.totalCost);
                         const routeTitle = route.methods.length > 0 ? route.methods.join(' & ') : 'Mixed Travel';
                         
-                        // Use route.pathNames for display
                         const intermediateStops = route.pathNames.slice(1, -1);
                         let viaString = '';
                         if (intermediateStops.length > 0) {
@@ -626,7 +700,7 @@
                                         <h3 class="font-bold text-base text-stone-800">${routeTitle}</h3>
                                         ${viaString} 
                                         <div class="flex items-center gap-3 mt-2">
-                                            <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                            <svg class="w-5 h-5 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                                             <p class="text-sm text-stone-700 font-bold">${timeString}</p>
                                         </div>
                                     </div>
