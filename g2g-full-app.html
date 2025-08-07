@@ -28,7 +28,7 @@
         }
         @media (min-width: 1024px) {
             /* Map container height is now handled by flexbox, removed calc(100vh - 2rem) */
-            /* .map-container { height: calc(100vh - 2rem); } */
+            .map-container { height: 85vh }
         }
         /* --- Styles for Autocomplete --- */
         .autocomplete-container {
@@ -208,8 +208,9 @@
                     </div>
                 </div>
             </div>
-            <div class="w-full lg:w-3/5 p-2 lg:p-4 relative flex-grow"> <!-- Added flex-grow -->
-                <div class="bg-stone-300 rounded-lg w-full map-container h-full relative overflow-hidden"> <!-- Added h-full, removed sticky top-24 -->
+            <!--Map container section here I think-->
+            <div class="w-full lg:w-3/5 p-2 lg:p-4 relative"> <!-- Added flex-grow -->
+                <div class="bg-stone-300 rounded-lg w-full map-container relative overflow-hidden">
                     <canvas id="azeroth-map-canvas"></canvas>
                 </div>
                 <!-- Map Controls -->
